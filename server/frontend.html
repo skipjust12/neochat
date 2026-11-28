@@ -584,6 +584,18 @@
             </span>
           </div>
         </div>
+        <div class="set-sec">
+          <div class="set-sec-title">Web search</div>
+          <div class="set-row">
+            <label class="label soft" for="searchProvider">Search provider</label>
+            <span class="val">
+              <select class="mini-select" id="searchProvider">
+                <option value="perplexity">Perplexity</option>
+                <option value="poe">Poe built-in</option>
+              </select>
+            </span>
+          </div>
+        </div>
       </section>
 
       <section class="settings-pane" data-pane="account" role="tabpanel" aria-label="Account">
@@ -859,7 +871,10 @@
     }
 
     function syncReasoningVisibility(){
-      const visible=document.getElementById('mode-manual').checked;
+      const data=window.NeoChatModels&&window.NeoChatModels.current();
+      const model=(data&&data.models||[]).find(model=>model.id===manualState.dataset.modelId);
+      const visible=document.getElementById('mode-manual').checked&&Boolean(model&&model.reasoning_control);
+      reasoningEffort.hidden=!visible;
       reasoningEffort.toggleAttribute('inert',!visible);
       reasoningEffort.setAttribute('aria-hidden',visible?'false':'true');
     }
@@ -1193,6 +1208,10 @@
     }).then(function(data){if(data)applyModels(data)}).catch(function(){});
     window.NeoChatModels={apply:applyModels,current:function(){return modelsData},custom:function(models,legacy,preferences,order){modelLegacy=legacy||{};modelPreferences=preferences||{};modelOrder=order||[];customModels=Array.isArray(models)?models:[];renderModels(Object.assign({},publicModels||modelsData||{},{models:((publicModels||modelsData||{}).models||[]).filter(function(m){return !m.id.startsWith("custom-")}).concat(customModels)}))}};
     syncManualTrigger();
+    syncReasoningVisibility();
+    document.addEventListener('models:change',syncReasoningVisibility);
+    manualState.addEventListener('model:selected',syncReasoningVisibility);
+    new MutationObserver(syncReasoningVisibility).observe(manualState,{attributes:true,attributeFilter:['data-model-id']});
 
     document.addEventListener('pointerdown',function(event){
       if(picker.open&&!picker.contains(event.target))closePicker();
@@ -1906,13 +1925,17 @@
 
     // Shared by send and regenerate: settings that shape every reply.
     function applyReplySettings(request){
-      request.reasoning_effort=selectedReasoningEffort();
+      const selectedModelId=document.getElementById('manualState').dataset.modelId||'';
+      const data=window.NeoChatModels&&window.NeoChatModels.current();
+      const model=(data&&data.models||[]).find(model=>model.id===selectedModelId);
+      if(request.requested_mode!=='manual'||(model&&model.reasoning_control))request.reasoning_effort=selectedReasoningEffort();
+      request.search_provider=document.getElementById('searchProvider').value;
       const webSearchMode=(document.getElementById('webSearchState').textContent||'Auto').trim().toLowerCase();
       request.web_search=['auto','on','off'].indexOf(webSearchMode)>-1?webSearchMode:'auto';
       if(composerSearchMode){request.search_mode=true;request.web_search='on'}
       // Extended Thinking (+ menu) turns thinking on or off; the effort is
       // sent either way and never changes with it.
-      request.extended_thinking=(document.getElementById('thinkingState').textContent||'On').trim()!=='Off';
+      if(request.reasoning_effort)request.extended_thinking=(document.getElementById('thinkingState').textContent||'On').trim()!=='Off';
       // Where the model's commands run, and whether each waits for a yes.
       request.execute_on=executeOnState.textContent.trim()==='Computer'?'computer':'server';
       request.approval=approvalState.textContent.trim()==='Allow all'?'allow':'ask';
@@ -3699,6 +3722,15 @@
       return versions.length?versions:[{content:String(text||''),model_id:message&&message.model_id?message.model_id:''}];
     }
 
+    function showCompletionStatus(message,reason){
+      message.querySelector('.completion-status')?.remove();
+      if(!['length','max_tokens','max_output_tokens','incomplete'].includes(String(reason||'').trim().toLowerCase()))return;
+      const note=document.createElement('p');
+      note.className='stopped-note completion-status';
+      note.textContent='The answer reached the output limit and is incomplete.';
+      message.querySelector('.chat-copy')?.append(note);
+    }
+
     function renderResponseVersion(message,index){
       const versions=message.responseVersions||[];
       if(!versions.length)return;
@@ -3706,6 +3738,7 @@
       const version=versions[message.responseVersionIndex];
       message.dataset.messageText=version.content;
       renderMarkdown(message.querySelector('.chat-text'),version.content);
+      showCompletionStatus(message,version.finish_reason);
       renderGeneratedImages(message,version.images,version.videos);
       renderAnswerFiles(message,version.files);
       const time=message.querySelector('.message-time');
@@ -5222,6 +5255,17 @@
       chatLog.prepend(button);
     }
 
+    function privateActivity(steps){
+      return (steps||[]).slice(-16).map(function(step){
+        const copy={tool:step.tool,query:step.query,url:step.url,title:step.title,error:step.error,excerpt:step.excerpt,command:step.command,language:step.language,purpose:step.purpose,where:step.where,exit_code:step.exit_code,timed_out:step.timed_out};
+        if(step.tool!=='web_search'&&step.tool!=='web_fetch'&&step.output)copy.output=String(step.output).slice(0,300);
+        if(step.results)copy.results=step.results.slice(0,3).map(function(result){
+          return {title:String(result.title||'').slice(0,200),url:String(result.url||'').slice(0,500),snippet:String(result.snippet||'').slice(0,300)};
+        });
+        return copy;
+      });
+    }
+
     function selectedRequest(){
       const selectedMode=document.querySelector('input[name="work-mode"]:checked');
       const mode=(selectedMode?selectedMode.value:'Auto').toLowerCase();
@@ -5698,6 +5742,7 @@
         quote:incognitoMessages.length>=2?incognitoMessages[incognitoMessages.length-2].quote:undefined,
         search_mode:incognitoMessages.length>=2?incognitoMessages[incognitoMessages.length-2].search_mode:undefined,
         incognito:true,
+        attachments:incognitoMessages.length>=2?incognitoMessages[incognitoMessages.length-2].attachments:undefined,
         incognito_history:incognitoMessages.slice(0,-2),
         requested_mode:mode,
         persona:document.getElementById('toneTriggerLabel').textContent.trim()||'Default',
@@ -5709,7 +5754,7 @@
         persona:document.getElementById('toneTriggerLabel').textContent.trim()||'Default',
         idempotency_key:createIdempotencyKey()
       };
-      if(isIncognito&&!request.message){toast('This response cannot be regenerated.');return}
+      if(isIncognito&&!request.message&&!request.attachments?.length){toast('This response cannot be regenerated.');return}
       applyReplySettings(request);
       if(!readyToSend(request))return;
       if(activeProject)request.project_id=activeProject.project_id;
@@ -5784,8 +5829,8 @@
         if(!terminalData)throw new Error('The response stream ended unexpectedly.');
         await stream.finish();
         if(isIncognito){
-          message.responseVersions=(message.responseVersions||[]).concat([{content:terminalData.response_text||'',model_id:terminalData.selected_model_id||'',activity:terminalData.activity||[],sources:terminalData.sources||[],thought_ms:terminalData.thought_ms||0,questionnaire:terminalData.questionnaire||null,images:terminalData.images||[],videos:terminalData.videos||[],files:terminalData.files||[],reasoning:terminalData.reasoning||''}]);
-          incognitoMessages[incognitoMessages.length-1]={role:'assistant',content:terminalData.response_text||imageHistoryNote(terminalData.images,terminalData.videos),questionnaire:terminalData.questionnaire||undefined,activity:terminalData.activity&&terminalData.activity.length?terminalData.activity:undefined};
+          message.responseVersions=(message.responseVersions||[]).concat([{content:terminalData.response_text||'',model_id:terminalData.selected_model_id||'',activity:terminalData.activity||[],sources:terminalData.sources||[],thought_ms:terminalData.thought_ms||0,questionnaire:terminalData.questionnaire||null,images:terminalData.images||[],videos:terminalData.videos||[],files:terminalData.files||[],reasoning:terminalData.reasoning||'',finish_reason:terminalData.finish_reason}]);
+          incognitoMessages[incognitoMessages.length-1]={role:'assistant',content:terminalData.response_text||imageHistoryNote(terminalData.images,terminalData.videos),finish_reason:terminalData.finish_reason,questionnaire:terminalData.questionnaire||undefined,activity:privateActivity(terminalData.activity)};
         }else{
           message.responseVersions=normalizeResponseVersions(versionsData,terminalData.response_text);
         }
@@ -5848,7 +5893,6 @@
       if(answers===null&&composerQuote)request.quote=composerQuote;
       if(!request.message&&!readyFiles.length){toast(request.quote?'Ask something about the quote first.':'Type something first.');return}
       if(!session){promptForSignIn();return}
-      if(readyFiles.length&&request.incognito){toast("Files can't be attached in incognito chats yet.");return}
       if(!readyToSend(request))return;
       const unreadable=unreadableAttachment(request.manual_model_id,readyFiles);
       if(unreadable){toast(unreadable);return}
@@ -5955,8 +5999,9 @@
         if(!receivedTerminalEvent)throw new Error('The response stream ended unexpectedly.');
         if(signedInUser()!==session){stream.cancel();return}
         await stream.finish();
-        pending.responseVersions=[{content:terminalData.response_text||'',model_id:terminalData.selected_model_id||'',activity:terminalData.activity||[],sources:terminalData.sources||[],thought_ms:terminalData.thought_ms||0,questionnaire:terminalData.questionnaire||null,images:terminalData.images||[],videos:terminalData.videos||[],files:terminalData.files||[],reasoning:terminalData.reasoning||''}];
+        pending.responseVersions=[{content:terminalData.response_text||'',model_id:terminalData.selected_model_id||'',activity:terminalData.activity||[],sources:terminalData.sources||[],thought_ms:terminalData.thought_ms||0,questionnaire:terminalData.questionnaire||null,images:terminalData.images||[],videos:terminalData.videos||[],files:terminalData.files||[],reasoning:terminalData.reasoning||'',finish_reason:terminalData.finish_reason}];
         pending.responseVersionIndex=0;
+        showCompletionStatus(pending,terminalData.finish_reason);
         pending.classList.add('is-complete');
         openNewArtifact(pending);
         renderAskCard(pending);
@@ -5964,7 +6009,7 @@
         scheduleBalanceCheck();
         seenCurrentChat();
         if(activeChatIncognito){
-          incognitoMessages.push({role:'user',content:request.message,quote:request.quote,search_mode:request.search_mode},{role:'assistant',content:terminalData.response_text||imageHistoryNote(terminalData.images,terminalData.videos),questionnaire:terminalData.questionnaire||undefined,activity:terminalData.activity&&terminalData.activity.length?terminalData.activity:undefined});
+          incognitoMessages.push({role:'user',content:request.message,quote:request.quote,search_mode:request.search_mode,attachments:request.attachments},{role:'assistant',content:terminalData.response_text||imageHistoryNote(terminalData.images,terminalData.videos),finish_reason:terminalData.finish_reason,questionnaire:terminalData.questionnaire||undefined,activity:privateActivity(terminalData.activity)});
         }else if(!activeChatIncognito){
           if(activeProject)refreshActiveProject();else loadConversations(false);
         }
@@ -5990,7 +6035,7 @@
           note.textContent='Stopped';
           body.append(note);
           if(activeChatIncognito&&receivedText){
-            incognitoMessages.push({role:'user',content:request.message,quote:request.quote,search_mode:request.search_mode},{role:'assistant',content:receivedText});
+            incognitoMessages.push({role:'user',content:request.message,quote:request.quote,search_mode:request.search_mode,attachments:request.attachments},{role:'assistant',content:receivedText});
           }else if(!activeChatIncognito&&receivedText){
             refreshAfterStop();
           }
@@ -6081,6 +6126,7 @@
               pending.classList.remove('is-pending');
               thought.done(data);
               stream.replace(data.response_text||'');
+              showCompletionStatus(pending,data.finish_reason);
               renderAnswerFiles(pending,data.files);
             }
           }});
@@ -7038,6 +7084,7 @@
     const instructions=document.getElementById('instructions');
     const language=document.getElementById('language');
     const responseFont=document.getElementById('responseFont');
+    const searchProvider=document.getElementById('searchProvider');
     const themeSeg=document.getElementById('themeSeg');
     const toneWrap=document.getElementById('toneWrap');
     const modePicker=document.getElementById('modePicker');
@@ -7070,6 +7117,7 @@
         manualModelId:manualState.dataset.modelId||'',
         reasoningEffort:Math.round(Number(reasoningRange.value)),
         webSearch:webSearchState.textContent.trim(),
+        searchProvider:searchProvider.value,
         extendedThinking:document.getElementById('thinkingState').textContent.trim()!=='Off',
         executeOn:document.getElementById('executeOnState').textContent.trim(),
         approval:document.getElementById('approvalState').textContent.trim()==='Allow all'?'allow':'ask',
@@ -7103,6 +7151,7 @@
 
     function applyPreferencesNow(preferences){
     applyResponseFont(preferences.responseFont);
+    searchProvider.value=preferences.searchProvider==='poe'?'poe':'perplexity';
     if(typeof preferences.displayName==='string'){
       displayName.value=preferences.displayName;
       displayName.dispatchEvent(new Event('input'));
@@ -7174,6 +7223,7 @@
     reasoningRange.addEventListener('input',savePreferences);
     reasoningRange.addEventListener('effort:change',savePreferences);
     webSearchRow.addEventListener('click',savePreferences);
+    searchProvider.addEventListener('change',savePreferences);
     document.getElementById('thinkingRow').addEventListener('click',savePreferences);
     document.addEventListener('preferences:save',savePreferences);
     ['balanceWarnAt','balanceLowAt'].forEach(function(id){
@@ -7942,10 +7992,6 @@
     document.getElementById('sketchRow').addEventListener('click',function(){
       document.getElementById('attachBtn').click();
       if(!window.NeoChatAuth||!window.NeoChatAuth.isSignedIn()){if(window.toast)window.toast('Sign in to attach a sketch.');return}
-      if(document.getElementById('incognitoState').checked||document.querySelector('.chat-message[data-incognito]')){
-        if(window.toast)window.toast("Files can't be attached in incognito chats yet.");
-        return;
-      }
       openSketch();
     });
   })();

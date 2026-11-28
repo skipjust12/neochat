@@ -3,7 +3,9 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"neochat/router"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -33,10 +35,9 @@ func TestPoeSearchMergesSingletonsAndKeepsSearching(t *testing.T) {
 		}
 		turn := query[0].(map[string]any)
 		params := turn["parameters"].(map[string]any)
-		q := params["query"].(string)
-		multi, _ := params["multi_query"].(string)
+		multi := turn["content"].(string)
 		n := calls.Add(1)
-		if n <= 2 && len(strings.Split(multi, "\n")) != map[bool]int{true: 5, false: 2}[strings.HasPrefix(q, "q0")] {
+		if n <= 2 && (params["multi_query_mode"] != true || len(strings.Split(multi, "\n")) != map[bool]int{true: 5, false: 2}[strings.HasPrefix(multi, "q0")]) {
 			t.Errorf("unexpected native batch %q", multi)
 		}
 		if params["max_results"] != float64(10) {
@@ -146,5 +147,57 @@ func TestPoeSearchRefusalIsNotRetriedOrReplaced(t *testing.T) {
 	}
 	if len(r.s.CostLog.(*costlog.InMemoryStore).Entries()) != 0 {
 		t.Fatal("known refusal was charged")
+	}
+}
+
+func TestSearchProviderSelectionAndForcedSearch(t *testing.T) {
+	for _, engine := range []string{"perplexity", "poe"} {
+		for _, available := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s/available=%t", engine, available), func(t *testing.T) {
+				r := newBatchRun(t)
+				r.req.SearchProvider = engine
+				r.req.WebSearch = webSearchOn
+				r.req.Message = "Find the report"
+				r.model = router.Model{ID: "test", Poe: true, ToolCalling: true}
+				r.prepared.plan = r.s.Plans["pro"]
+				searchResult := provider.GenerateResult{Text: `{"results":[{"url":"https://example.com/report","snippet":"The value is 123"}]}`}
+				search := &provider.FakeClient{Responses: []provider.GenerateResult{searchResult}}
+				if !available {
+					search.Err = errors.New("search rejected")
+				}
+				r.s.PoeSearch = search
+				calls := 0
+				generate := func(ctx context.Context, messages []provider.Message) (provider.GenerateResult, error) {
+					calls++
+					plugin, gotPlugin := provider.WebPluginFromContext(ctx)
+					if engine == "poe" {
+						if !gotPlugin || !plugin.PoeResponses || !plugin.Required {
+							t.Error("did not force Poe's built-in search")
+						}
+						if available {
+							return provider.GenerateResult{Text: "Found", WebSearches: 1, Citations: []provider.WebResult{{URL: "https://example.com/report"}}}, nil
+						}
+						return provider.GenerateResult{Text: "Unsearched answer"}, nil
+					}
+					if gotPlugin || len(search.Requests) != 1 || !strings.Contains(fmt.Sprint(messages), "The value is 123") {
+						t.Error("Perplexity evidence was missing before model generation")
+					}
+					return provider.GenerateResult{Text: "Found"}, nil
+				}
+				answer, err := r.s.answer(context.Background(), r.req, r.prepared, r.model, nil, generate, nil)
+				if available && (err != nil || answer.Text != "Found" || len(answer.Activity) != 1 || len(answer.Activity[0].Results) == 0) {
+					t.Fatalf("lost searched answer or activity: %+v %v", answer, err)
+				}
+				if !available && (err == nil || answer.Text != "" || len(answer.Activity) != 1 || answer.Activity[0].Error == "") {
+					t.Fatalf("accepted an unsearched answer: %+v %v", answer, err)
+				}
+				if engine == "poe" && (calls != 1 || len(search.Requests) != 0) {
+					t.Fatal("used the alternate search provider or retried an unsearched answer")
+				}
+				if engine == "perplexity" && !available && calls != 0 {
+					t.Fatal("generated an answer after a mandatory search failed")
+				}
+			})
+		}
 	}
 }

@@ -157,7 +157,7 @@ func (c auxiliaryClient) Generate(ctx context.Context, modelID string, messages 
 
 func (s *Server) validateRequest(req chatRequest) error {
 	if req.SearchMode && req.RequestedMode == "manual" {
-		if model, ok := s.requestRouter(req).Catalog.FindModel(req.ManualModelID); ok && (model.Kind != "" || !model.ToolCalling) {
+		if model, ok := s.requestRouter(req).Catalog.FindModel(req.ManualModelID); ok && (model.Kind != "" || (!model.ToolCalling && req.SearchProvider != "poe")) {
 			return userErrorf("Search mode needs a chat model with web tools. Choose a model that supports tools.")
 		}
 	}
@@ -192,15 +192,15 @@ func (s *Server) validateRequest(req chatRequest) error {
 	if len(req.Attachments) > attachment.MaxPerMessage {
 		return userErrorf("You can attach up to %d files to one message.", attachment.MaxPerMessage)
 	}
-	if len(req.Attachments) > 0 && req.Incognito {
-		return userErrorf("Files can't be attached in incognito chats yet.")
-	}
 	seen := map[string]bool{}
 	for _, id := range req.Attachments {
 		if id == "" || len(id) > 64 || seen[id] {
 			return fmt.Errorf("%w: invalid attachment id", errInvalidRequest)
 		}
 		seen[id] = true
+	}
+	if req.SearchProvider != "" && req.SearchProvider != "perplexity" && req.SearchProvider != "poe" {
+		return fmt.Errorf("%w: search_provider must be perplexity or poe", errInvalidRequest)
 	}
 	if !validWebSearchMode(req.WebSearch) {
 		return fmt.Errorf("%w: web_search must be auto, on or off", errInvalidRequest)
@@ -242,8 +242,16 @@ func (s *Server) validateRequest(req chatRequest) error {
 		return fmt.Errorf("%w: incognito history is too long", errInvalidRequest)
 	}
 	for _, message := range req.IncognitoHistory {
-		if (message.Role != "user" && message.Role != "assistant") || strings.TrimSpace(message.Content) == "" {
+		if (message.Role != "user" && message.Role != "assistant") ||
+			len(message.Attachments) > attachment.MaxPerMessage ||
+			(message.Role != "user" && len(message.Attachments) > 0) ||
+			(strings.TrimSpace(message.Content) == "" && len(message.Attachments) == 0 && message.Questionnaire == nil && message.FinishReason == "") {
 			return fmt.Errorf("%w: invalid incognito history", errInvalidRequest)
+		}
+		for _, id := range message.Attachments {
+			if id == "" || len(id) > 64 {
+				return fmt.Errorf("%w: invalid private attachment ID", errInvalidRequest)
+			}
 		}
 	}
 	return nil
@@ -265,6 +273,9 @@ var errMissingProviderKey = errors.New("Add your Poe API key in Settings → Acc
 // low/medium/high/max, so xhigh rounds up to max -- the user asked for
 // more than high.
 func reasoningFor(model router.Model, effort string, thinking *bool) (provider.Reasoning, bool) {
+	if !supportsReasoningControl(model) {
+		return provider.Reasoning{}, false
+	}
 	if model.Poe && len(model.PoeReasoningValues) > 0 {
 		values := model.PoeReasoningValues
 		if thinking != nil && !*thinking {

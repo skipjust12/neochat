@@ -70,9 +70,10 @@ type Attachment struct {
 const MaxRegenerationAttempts = 10
 
 type ResponseVersion struct {
-	Content   string    `json:"content"`
-	ModelID   string    `json:"model_id,omitempty"`
-	CreatedAt time.Time `json:"created_at"`
+	FinishReason string    `json:"finish_reason,omitempty"`
+	Content      string    `json:"content"`
+	ModelID      string    `json:"model_id,omitempty"`
+	CreatedAt    time.Time `json:"created_at"`
 
 	// Activity is what the model did on the web while writing this
 	// version (searches with their results, pages it opened); Sources are
@@ -216,6 +217,8 @@ type Summary struct {
 	// Text is the current summary content, folding in every message up to
 	// CoversThrough.
 	Text string `json:"text"`
+	// UserContext keeps bounded original wording independent of model summaries.
+	UserContext string `json:"user_context,omitempty"`
 
 	// CoversThrough is how many of the oldest messages in History (by
 	// index, 0 meaning none) are already represented in Text. The next

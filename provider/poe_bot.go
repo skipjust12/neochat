@@ -401,6 +401,9 @@ func (c *PoeClient) streamBot(ctx context.Context, model string, messages []Mess
 			if raw == "" {
 				return true
 			}
+			if event == "json" && strings.EqualFold(model, "Perplexity-Search") && strings.HasPrefix(raw, "[") && json.Valid([]byte(raw)) {
+				return emitText(raw+"\n", false)
+			}
 			var wire map[string]json.RawMessage
 			if err := json.Unmarshal([]byte(raw), &wire); err != nil {
 				send(StreamChunk{Err: fmt.Errorf("invalid Poe Bot Query %s event", event)})
@@ -456,7 +459,7 @@ func (c *PoeClient) streamBot(ctx context.Context, model string, messages []Mess
 				return emitText(text, false)
 			case "json":
 				if strings.EqualFold(model, "Perplexity-Search") && wire["choices"] == nil {
-					return emitText(string(raw), false)
+					return emitText(raw+"\n", false)
 				}
 				var chunk struct {
 					Choices []struct {

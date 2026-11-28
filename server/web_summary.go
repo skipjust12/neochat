@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"neochat/conversation"
 	"neochat/limits"
 	"neochat/provider"
 )
@@ -82,9 +83,10 @@ func (r *webRun) compactWebMessages(ctx context.Context, messages []provider.Mes
 func (r *webRun) summarizeWebEvidence(ctx context.Context, inputs []evidenceSummaryInput) (map[string]string, error) {
 	helper := r.s.Summarizer
 	body, err := json.Marshal(struct {
-		Request string                 `json:"request"`
-		Outputs []evidenceSummaryInput `json:"outputs"`
-	}{r.req.Message, inputs})
+		Request            string                 `json:"request"`
+		EarlierUserContext string                 `json:"earlier_user_context,omitempty"`
+		Outputs            []evidenceSummaryInput `json:"outputs"`
+	}{r.req.Message, webSummaryUserContext(r.prepared.messages), inputs})
 	if err != nil {
 		return nil, err
 	}
@@ -132,10 +134,32 @@ func (r *webRun) summarizeWebEvidence(ctx context.Context, inputs []evidenceSumm
 		return nil, fmt.Errorf("missing evidence summaries")
 	}
 	for _, input := range inputs {
+		// Keep summaries grounded in the evidence's own source URLs. A
+		// hallucinated URL must not replace the original successful output.
+		record := r.webRecords[input.ID]
+		knownURLs := map[string]bool{}
+		for _, url := range searchPlainURL.FindAllString(input.Evidence+"\n"+record.compact, -1) {
+			knownURLs[strings.TrimRight(url, ".,;:)]}")] = true
+		}
+		for _, url := range searchPlainURL.FindAllString(result[input.ID], -1) {
+			if !knownURLs[strings.TrimRight(url, ".,;:)]}")] {
+				return nil, fmt.Errorf("summary introduced a source URL absent from the raw evidence")
+			}
+		}
 		// An overlong "summary" would increase costs without saving context.
-		if utf8.RuneCountInString(result[input.ID])+utf8.RuneCountInString(r.webRecords[input.ID].compact)+300 >= utf8.RuneCountInString(input.Evidence) {
+		if utf8.RuneCountInString(result[input.ID])+utf8.RuneCountInString(record.compact)+300 >= utf8.RuneCountInString(input.Evidence) {
 			return nil, fmt.Errorf("summary does not reduce evidence size")
 		}
 	}
 	return result, nil
+}
+
+func webSummaryUserContext(messages []provider.Message) string {
+	var history []conversation.Message
+	for _, m := range messages {
+		if m.Role == "user" {
+			history = append(history, conversation.Message{Role: conversation.RoleUser, Content: m.Content})
+		}
+	}
+	return foldUserContext("", history)
 }

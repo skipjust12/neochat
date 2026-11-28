@@ -33,6 +33,19 @@ func (c *PoeClient) info(id string) PoeModelInfo {
 }
 func hasPoeWeb(ctx context.Context) bool { _, ok := WebPluginFromContext(ctx); return ok }
 
+type poeResponsesKey struct{}
+
+// WithPoeResponses keeps every round on the same protocol after a built-in search.
+func WithPoeResponses(ctx context.Context) context.Context {
+	return context.WithValue(ctx, poeResponsesKey{}, true)
+}
+
+func forcePoeResponses(ctx context.Context) bool {
+	forced, _ := ctx.Value(poeResponsesKey{}).(bool)
+	web, _ := WebPluginFromContext(ctx)
+	return forced || web.PoeResponses
+}
+
 type PoeClient struct {
 	BotQuery       bool
 	BotBaseURL     string
@@ -163,7 +176,18 @@ func (c *PoeClient) responseRequest(ctx context.Context, model string, messages 
 	if limit := outputLimit(ctx, c.MaxTokens); limit > 0 {
 		req["max_output_tokens"] = limit
 	}
-	if r, ok := reasoningFromContext(ctx); ok {
+	if forcePoeResponses(ctx) {
+		req["truncation"] = "disabled"
+		info := c.requestModelInfo(ctx, model)
+		options := c.chatRequest(ctx, model, nil, false)
+		if value, ok := options[info.ReasoningParameter]; ok {
+			if info.ReasoningParameter == "reasoning_effort" {
+				req["reasoning"] = map[string]any{"effort": value, "summary": "auto"}
+			} else {
+				req[info.ReasoningParameter] = value
+			}
+		}
+	} else if r, ok := reasoningFromContext(ctx); ok {
 		effort := r.Effort
 		if r.Disabled {
 			effort = "none"
@@ -174,8 +198,11 @@ func (c *PoeClient) responseRequest(ctx context.Context, model string, messages 
 	for _, t := range functionToolsFromContext(ctx) {
 		tools = append(tools, map[string]any{"type": "function", "name": t.Name, "description": t.Description, "parameters": t.Parameters, "strict": false})
 	}
-	if _, ok := WebPluginFromContext(ctx); ok {
+	if web, ok := WebPluginFromContext(ctx); ok {
 		tools = append(tools, map[string]any{"type": "web_search_preview"})
+		if web.Required {
+			req["tool_choice"] = map[string]any{"type": "web_search_preview"}
+		}
 		req["include"] = []string{"reasoning.encrypted_content", "web_search_call.action.sources"}
 	}
 	if len(tools) > 0 {
@@ -286,20 +313,20 @@ func (r poeResponse) result() (GenerateResult, error) {
 }
 
 func (c *PoeClient) generatePoe(ctx context.Context, model string, messages []Message) (GenerateResult, error) {
-	if c.BotQuery {
+	if c.BotQuery && !forcePoeResponses(ctx) {
 		return c.generateBot(ctx, model, messages)
 	}
 	model = c.resolveBot(model)
 	if err := validatePoeMessages(messages); err != nil {
 		return GenerateResult{}, err
 	}
-	if c.info(model).NativeMessages && !hasPoeWeb(ctx) && nativeClaudeInputs(messages) {
+	if !forcePoeResponses(ctx) && c.info(model).NativeMessages && !hasPoeWeb(ctx) && nativeClaudeInputs(messages) {
 		if err := validateNativeToolInputs(messages); err != nil {
 			return GenerateResult{}, err
 		}
 		return c.generateClaude(ctx, model, messages)
 	}
-	if !hasPoeWeb(ctx) && !c.info(model).UseResponses {
+	if !forcePoeResponses(ctx) && !hasPoeWeb(ctx) && !c.info(model).UseResponses {
 		return c.generateChat(ctx, model, messages)
 	}
 	resp, cancel, err := c.request(ctx, "/responses", c.responseRequest(ctx, model, messages, false), false)
@@ -321,20 +348,20 @@ func (c *PoeClient) generatePoe(ctx context.Context, model string, messages []Me
 }
 
 func (c *PoeClient) streamPoe(ctx context.Context, model string, messages []Message) (<-chan StreamChunk, error) {
-	if c.BotQuery {
+	if c.BotQuery && !forcePoeResponses(ctx) {
 		return c.startBotStream(ctx, model, messages)
 	}
 	model = c.resolveBot(model)
 	if err := validatePoeMessages(messages); err != nil {
 		return nil, err
 	}
-	if c.info(model).NativeMessages && !hasPoeWeb(ctx) && nativeClaudeInputs(messages) {
+	if !forcePoeResponses(ctx) && c.info(model).NativeMessages && !hasPoeWeb(ctx) && nativeClaudeInputs(messages) {
 		if err := validateNativeToolInputs(messages); err != nil {
 			return nil, err
 		}
 		return c.streamClaude(ctx, model, messages)
 	}
-	if !hasPoeWeb(ctx) && !c.info(model).UseResponses {
+	if !forcePoeResponses(ctx) && !hasPoeWeb(ctx) && !c.info(model).UseResponses {
 		return c.streamChat(ctx, model, messages)
 	}
 	resp, cancel, err := c.request(ctx, "/responses", c.responseRequest(ctx, model, messages, true), true)
@@ -389,6 +416,10 @@ func (c *PoeClient) streamPoe(ctx context.Context, model string, messages []Mess
 				return
 			}
 			switch event.Type {
+			case "response.web_search_call.in_progress", "response.web_search_call.searching":
+				if web, ok := WebPluginFromContext(ctx); ok && web.OnSearch != nil {
+					web.OnSearch()
+				}
 			case "response.output_text.delta":
 				delta := event.Delta
 				if prefix {

@@ -463,10 +463,10 @@ func (s *PostgresStore) Delete(ctx context.Context, userID, conversationID strin
 func (s *PostgresStore) GetSummary(ctx context.Context, userID, conversationID string) (Summary, error) {
 	var sum Summary
 	err := s.db.QueryRowContext(ctx, `
-		SELECT text, covers_through, updated_at
+		SELECT text, covers_through, updated_at, user_context
 		FROM conversation_summaries
 		WHERE user_id = $1 AND conversation_id = $2
-	`, userID, conversationID).Scan(&sum.Text, &sum.CoversThrough, &sum.UpdatedAt)
+	`, userID, conversationID).Scan(&sum.Text, &sum.CoversThrough, &sum.UpdatedAt, &sum.UserContext)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Summary{}, nil
 	}
@@ -478,11 +478,11 @@ func (s *PostgresStore) GetSummary(ctx context.Context, userID, conversationID s
 
 func (s *PostgresStore) SetSummary(ctx context.Context, userID, conversationID string, summary Summary) error {
 	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO conversation_summaries (user_id, conversation_id, text, covers_through, updated_at)
-		VALUES ($1, $2, $3, $4, $5)
+		INSERT INTO conversation_summaries (user_id, conversation_id, text, covers_through, updated_at, user_context)
+		VALUES ($1, $2, $3, $4, $5, $6)
 		ON CONFLICT (user_id, conversation_id)
-		DO UPDATE SET text = $3, covers_through = $4, updated_at = $5
-	`, userID, conversationID, summary.Text, summary.CoversThrough, summary.UpdatedAt)
+		DO UPDATE SET text = $3, covers_through = $4, updated_at = $5, user_context = $6
+	`, userID, conversationID, summary.Text, summary.CoversThrough, summary.UpdatedAt, summary.UserContext)
 	return err
 }
 

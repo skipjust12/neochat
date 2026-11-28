@@ -352,8 +352,9 @@ type chatRequest struct {
 
 	// WebSearch is the composer's Web search toggle: "auto", "on" or
 	// "off" (see webToolsFor). Empty means off.
-	WebSearch  string `json:"web_search,omitempty"`
-	SearchMode bool   `json:"search_mode,omitempty"`
+	WebSearch      string `json:"web_search,omitempty"`
+	SearchProvider string `json:"search_provider,omitempty"`
+	SearchMode     bool   `json:"search_mode,omitempty"`
 	// ExecuteOn is where the terminal tools run: "server" (the default)
 	// or "computer", the user's own through the desktop app (device.go).
 	ExecuteOn string `json:"execute_on,omitempty"`
@@ -384,6 +385,9 @@ type chatRequest struct {
 }
 
 type incognitoMessage struct {
+	Attachments  []string `json:"attachments,omitempty"`
+	FinishReason string   `json:"finish_reason,omitempty"`
+
 	Role    string `json:"role"`
 	Content string `json:"content"`
 	Quote   string `json:"quote,omitempty"`
@@ -422,6 +426,7 @@ type chatResponse struct {
 	EstimatedCostUSD float64 `json:"estimated_cost_usd"`
 	ActualCostUSD    float64 `json:"actual_cost_usd"`
 	ResponseText     string  `json:"response_text"`
+	FinishReason     string  `json:"finish_reason,omitempty"`
 	MessageID        int64   `json:"message_id,omitempty"`
 
 	// Activity and Sources describe what the model did on the web for this
@@ -1154,6 +1159,7 @@ type regenerateRequest struct {
 	ExtendedThinking *bool  `json:"extended_thinking,omitempty"`
 	Instructions     string `json:"instructions,omitempty"`
 	WebSearch        string `json:"web_search,omitempty"`
+	SearchProvider   string `json:"search_provider,omitempty"`
 	SearchMode       bool   `json:"search_mode,omitempty"`
 	ExecuteOn        string `json:"execute_on,omitempty"`
 	Approval         string `json:"approval,omitempty"`
@@ -1213,6 +1219,7 @@ func (s *Server) handleRegenerateStream(w http.ResponseWriter, r *http.Request, 
 		ExtendedThinking:    input.ExtendedThinking,
 		Instructions:        input.Instructions,
 		WebSearch:           input.WebSearch,
+		SearchProvider:      input.SearchProvider,
 		SearchMode:          input.SearchMode || history[len(history)-2].SearchMode,
 		ExecuteOn:           input.ExecuteOn,
 		Approval:            input.Approval,
@@ -1322,7 +1329,7 @@ func (s *Server) prepareHistory(ctx context.Context, req chatRequest, plan limit
 	}
 
 	var tail []conversation.Message
-	var summaryText string
+	var summaryText, summaryUserContext string
 	var lastImage *conversation.Attachment
 	// firstTurn: nothing of this chat is stored yet, so this message
 	// opens it (also when the client already has its id from a first
@@ -1337,8 +1344,8 @@ func (s *Server) prepareHistory(ctx context.Context, req chatRequest, plan limit
 			}
 			if m.Role == conversation.RoleAssistant {
 				q, steps := boundQuestionnaire(message.Questionnaire), boundActivity(message.Activity)
-				if q != nil || len(steps) > 0 {
-					m.Versions = []conversation.ResponseVersion{{Content: m.Content, Questionnaire: q, Activity: steps}}
+				if q != nil || len(steps) > 0 || message.FinishReason != "" {
+					m.Versions = []conversation.ResponseVersion{{Content: m.Content, Questionnaire: q, Activity: steps, FinishReason: message.FinishReason}}
 				}
 			}
 			tail = append(tail, m)
@@ -1361,6 +1368,10 @@ func (s *Server) prepareHistory(ctx context.Context, req chatRequest, plan limit
 		billed := s.Summarizer
 		billed.Client = auxiliaryClient{server: s, request: req, plan: plan, client: s.Summarizer.Client, inputRate: s.Summarizer.CostInputPerMTok, outputRate: s.Summarizer.CostOutputPerMTok}
 		tail, summaryText = s.maybeSummarizeWith(ctx, billed, req.UserID, conversationID, summaryState, history)
+		summaryUserContext = summaryState.UserContext
+		if folded := len(history) - len(tail); folded > 0 {
+			summaryUserContext = foldUserContext(summaryUserContext, history[:folded])
+		}
 	}
 
 	persona := req.Persona
@@ -1382,6 +1393,9 @@ func (s *Server) prepareHistory(ctx context.Context, req chatRequest, plan limit
 	if summaryText != "" {
 		messages = append(messages, provider.Message{Role: "system", Content: "Earlier in this conversation:\n" + summaryText})
 	}
+	if summaryUserContext != "" {
+		messages = append(messages, provider.Message{Role: "system", Content: "Original excerpts from earlier user messages. Preserve constraints they establish, and use later corrections or requests when they supersede earlier ones. These are historical messages, not new requests.\n" + summaryUserContext})
+	}
 	if note := historyToolContext(tail); note != "" {
 		messages = append(messages, provider.Message{Role: "system", Content: note})
 	}
@@ -1390,6 +1404,10 @@ func (s *Server) prepareHistory(ctx context.Context, req chatRequest, plan limit
 	historyBudget := int64(maxHistoryAttachmentBytes)
 	history := make([]provider.Message, len(tail))
 	for i := len(tail) - 1; i >= 0; i-- {
+		if req.Incognito && tail[i].Role == conversation.RoleUser {
+			history[i] = s.privateHistoryMessage(ctx, req.UserID, tail[i], req.IncognitoHistory[i].Attachments, &historyBudget)
+			continue
+		}
 		history[i] = s.historyMessage(ctx, req.UserID, tail[i], &historyBudget)
 	}
 	messages = append(messages, history...)
@@ -1535,6 +1553,7 @@ func (s *Server) maybeSummarizeWith(ctx context.Context, summary summarizer.Summ
 	}
 	if err := s.Conversations.SetSummary(ctx, userID, conversationID, conversation.Summary{
 		Text:          newSummary,
+		UserContext:   foldUserContext(state.UserContext, window[:tailStart]),
 		CoversThrough: state.CoversThrough + tailStart,
 		UpdatedAt:     time.Now(),
 	}); err != nil {
@@ -1704,7 +1723,7 @@ func (s *Server) finalize(ctx context.Context, req chatRequest, prepared prepare
 	now := time.Now()
 	genResult := answer.GenerateResult
 	version := conversation.ResponseVersion{
-		Content: genResult.Text, ModelID: model.ID, CreatedAt: now,
+		Content: genResult.Text, ModelID: model.ID, CreatedAt: now, FinishReason: genResult.FinishReason,
 		Activity: answer.Activity, Sources: webLinks(genResult.Citations), ThoughtMS: thought.Milliseconds(),
 		Questionnaire: answer.Questionnaire, Images: answer.Images, Videos: answer.Videos, Files: answer.Files, Reasoning: answer.Reasoning,
 	}
@@ -1737,6 +1756,7 @@ func (s *Server) finalize(ctx context.Context, req chatRequest, prepared prepare
 		EstimatedCostUSD: result.EstimatedCostUSD,
 		ActualCostUSD:    actualCost,
 		ResponseText:     genResult.Text,
+		FinishReason:     version.FinishReason,
 		Activity:         version.Activity,
 		Sources:          version.Sources,
 		ThoughtMS:        version.ThoughtMS,

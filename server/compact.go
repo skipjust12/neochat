@@ -165,7 +165,7 @@ func (s *Server) handleConversationCompact(w http.ResponseWriter, r *http.Reques
 		http.Error(w, message, http.StatusBadGateway)
 		return
 	}
-	if err := s.Conversations.SetSummary(ctx, identity.UserID, conversationID, conversation.Summary{Text: text, CoversThrough: keep, UpdatedAt: time.Now()}); err != nil {
+	if err := s.Conversations.SetSummary(ctx, identity.UserID, conversationID, conversation.Summary{Text: text, UserContext: foldUserContext(state.UserContext, history[state.CoversThrough:keep]), CoversThrough: keep, UpdatedAt: time.Now()}); err != nil {
 		log.Printf("server: compact: store summary for conversation_id=%s: %v", conversationID, err)
 		http.Error(w, "an internal error occurred processing this request", http.StatusInternalServerError)
 		return

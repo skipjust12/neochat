@@ -282,3 +282,37 @@ func TestPoeChatAllowsToolErrorRecovery(t *testing.T) {
 		t.Fatalf("tool recovery: %+v %v", out, err)
 	}
 }
+
+func TestPoeBuiltInSearchUsesResponsesOnBotQueryClient(t *testing.T) {
+	started := false
+	c := poeFixture(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/responses" {
+			t.Errorf("wrong route %s", r.URL.Path)
+		}
+		body := readPoeBody(t, r)
+		choice, _ := body["tool_choice"].(map[string]any)
+		if choice["type"] != "web_search_preview" {
+			t.Errorf("forced search missing: %v", choice)
+		}
+		fmt.Fprint(w, "data: {\"type\":\"response.web_search_call.searching\"}\n\n")
+		fmt.Fprint(w, "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\",\"output\":[{\"type\":\"web_search_call\",\"action\":{\"sources\":[{\"url\":\"https://example.com\"}]}},{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"Found\"}]}],\"usage\":{\"input_tokens\":30,\"output_tokens\":4}}}\n\n")
+	})
+	c.BotQuery = true
+	ctx := WithWebPlugin(context.Background(), WebPlugin{PoeResponses: true, Required: true, OnSearch: func() { started = true }})
+	stream, err := c.GenerateStream(ctx, "Example", []Message{{Role: "user", Content: "Find the report."}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result GenerateResult
+	for chunk := range stream {
+		if chunk.Err != nil {
+			t.Fatal(chunk.Err)
+		}
+		if chunk.Done {
+			result = chunk.Final
+		}
+	}
+	if !started || result.WebSearches != 1 || result.Text != "Found" || len(result.Citations) != 1 {
+		t.Fatalf("missing Poe search activity: %+v", result)
+	}
+}

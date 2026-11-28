@@ -87,9 +87,9 @@ func (s *Server) callPoeSearch(ctx context.Context, req chatRequest, prepared pr
 	if len(queries) == 0 || len(queries) > 5 {
 		return "", nil, fmt.Errorf("Perplexity-Search expects 1-5 queries")
 	}
-	params := map[string]any{"query": queries[0], "max_results": 10, "max_tokens": 5000, "max_tokens_per_page": 512}
+	params := map[string]any{"max_results": 10, "max_tokens": 5000, "max_tokens_per_page": 512}
 	if len(queries) > 1 {
-		params["multi_query"] = strings.Join(queries, "\n")
+		params["multi_query_mode"] = true
 	}
 	callCtx := provider.WithPoeBotParameters(ctx, params)
 	if req.providerKey != "" {
@@ -97,7 +97,7 @@ func (s *Server) callPoeSearch(ctx context.Context, req chatRequest, prepared pr
 	}
 	// No system prompt, tool definitions, chat history or LLM extraction pass:
 	// this bot is an existing search endpoint, not a generation model.
-	messages := []provider.Message{{Role: "user", Content: queries[0]}}
+	messages := []provider.Message{{Role: "user", Content: strings.Join(queries, "\n")}}
 	fee := s.PoeSearchCostUSD
 	if fee <= 0 {
 		fee = defaultPoeSearchCostUSD
@@ -127,11 +127,17 @@ func (s *Server) callPoeSearch(ctx context.Context, req chatRequest, prepared pr
 	if callErr != nil {
 		return "", nil, callErr
 	}
+	if res.Truncated() {
+		return "", nil, fmt.Errorf("Perplexity-Search returned incomplete output")
+	}
 	text := strings.TrimSpace(res.Text)
 	if text == "" && len(res.Citations) == 0 {
 		return "", nil, fmt.Errorf("Perplexity-Search returned no search output")
 	}
 	links := parsePoeSearchLinks(text, res.Citations)
+	if text == "" {
+		text = formatSearchResults(links)
+	}
 	return text, links, nil
 }
 
@@ -143,40 +149,49 @@ var searchPlainURL = regexp.MustCompile(`https?://[^\s<>"\x60]+`)
 // for the source cards. No extraction LLM and no silent SearXNG fallback.
 func parsePoeSearchLinks(text string, citations []provider.WebResult) []provider.WebResult {
 	results := append([]provider.WebResult(nil), citations...)
-	var tree any
 	raw := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(text), "```json"), "```"), "```"))
-	if json.Unmarshal([]byte(raw), &tree) != nil {
-		_ = json.Unmarshal([]byte(jsonObject.FindString(text)), &tree)
-	}
-	if tree != nil {
-		var walk func(any)
-		walk = func(v any) {
-			switch v := v.(type) {
-			case map[string]any:
-				u, _ := v["url"].(string)
-				if u == "" {
-					u, _ = v["link"].(string)
+	var walk func(any)
+	walk = func(v any) {
+		switch v := v.(type) {
+		case map[string]any:
+			u, _ := v["url"].(string)
+			if u == "" {
+				u, _ = v["link"].(string)
+			}
+			if u != "" {
+				title, _ := v["title"].(string)
+				snippet, _ := v["snippet"].(string)
+				if snippet == "" {
+					snippet, _ = v["content"].(string)
 				}
-				if u != "" {
-					title, _ := v["title"].(string)
-					snippet, _ := v["snippet"].(string)
-					if snippet == "" {
-						snippet, _ = v["content"].(string)
-					}
-					results = append(results, provider.WebResult{URL: u, Title: title, Snippet: snippet})
-				}
-				for _, key := range []string{"results", "search_results", "data", "queries"} {
-					if nested, ok := v[key]; ok {
-						walk(nested)
-					}
-				}
-			case []any:
-				for _, item := range v {
-					walk(item)
+				results = append(results, provider.WebResult{URL: u, Title: title, Snippet: snippet})
+			}
+			for _, key := range []string{"results", "search_results", "data", "queries"} {
+				if nested, ok := v[key]; ok {
+					walk(nested)
 				}
 			}
+		case []any:
+			for _, item := range v {
+				walk(item)
+			}
 		}
+	}
+	decoder := json.NewDecoder(strings.NewReader(raw))
+	parsed := false
+	for {
+		var tree any
+		if err := decoder.Decode(&tree); err != nil {
+			break
+		}
+		parsed = true
 		walk(tree)
+	}
+	if !parsed {
+		var tree any
+		if encoded := jsonObject.FindString(text); encoded != "" && json.Unmarshal([]byte(encoded), &tree) == nil {
+			walk(tree)
+		}
 	}
 	for _, m := range searchMarkdownLink.FindAllStringSubmatch(text, -1) {
 		results = append(results, provider.WebResult{Title: m[1], URL: m[2]})
@@ -185,23 +200,32 @@ func parsePoeSearchLinks(text string, citations []provider.WebResult) []provider
 		u = strings.TrimRight(u, ".,;:)]}")
 		results = append(results, provider.WebResult{URL: u})
 	}
-	seen := map[string]bool{}
+	seen := map[string]int{}
 	var out []provider.WebResult
 	for _, r := range results {
 		u, err := url.Parse(r.URL)
-		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || seen[r.URL] {
+		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
 			continue
 		}
-		seen[r.URL] = true
+		if index, ok := seen[r.URL]; ok {
+			if out[index].Snippet == "" && r.Snippet != "" {
+				out[index].Snippet = plainExcerpt(r.Snippet, 300)
+			}
+			if out[index].Title == u.Host && r.Title != "" {
+				out[index].Title = clipRunes(r.Title, 200)
+			}
+			continue
+		}
+		if len(out) >= 20 {
+			continue
+		}
+		seen[r.URL] = len(out)
 		if r.Title == "" {
 			r.Title = u.Host
 		}
 		r.Title = clipRunes(r.Title, 200)
 		r.Snippet = clipRunes(strings.Join(strings.Fields(r.Snippet), " "), 300)
 		out = append(out, r)
-		if len(out) == 20 {
-			break
-		}
 	}
 	return out
 }

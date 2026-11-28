@@ -264,20 +264,23 @@ func TestPrepare_FoldsHistoryIntoSummaryWhenOverTrigger(t *testing.T) {
 		t.Fatalf("expected the summarizer to be called exactly once, got %d calls", len(fakeSummarizer.Requests))
 	}
 
-	var sawSummary bool
+	var sawSummary, sawOriginalUserContext bool
 	for _, m := range prepared.messages {
 		if m.Role == "system" && m.Content == "Earlier in this conversation:\nSUMMARY: earlier the user and assistant discussed several topics." {
 			sawSummary = true
 		}
+		if m.Role == "system" && strings.HasPrefix(m.Content, "Original excerpts from earlier user messages.") && strings.Contains(m.Content, full[0].Content) {
+			sawOriginalUserContext = true
+		}
 	}
-	if !sawSummary {
+	if !sawSummary || !sawOriginalUserContext {
 		t.Errorf("expected a system message carrying the summary text, got messages: %+v", prepared.messages)
 	}
 
-	// tail (4) + summary system message + new user message == 6, versus
+	// tail (4) + summary + original user excerpts + new user message == 7, versus
 	// 20 raw history + 1 new message == 21 without summarization.
-	if len(prepared.messages) != s.SummaryTailMessages+2 {
-		t.Errorf("len(prepared.messages) = %d, want %d (summary system message + %d tail + new user message)", len(prepared.messages), s.SummaryTailMessages+2, s.SummaryTailMessages)
+	if len(prepared.messages) != s.SummaryTailMessages+3 {
+		t.Errorf("len(prepared.messages) = %d, want %d (summary, original excerpts, %d tail and new user message)", len(prepared.messages), s.SummaryTailMessages+3, s.SummaryTailMessages)
 	}
 
 	if prepared.estimatedContextTokens >= fullEstimate {

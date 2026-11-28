@@ -1375,6 +1375,8 @@ html[data-theme="dark"] .row-chevron {
   transition: grid-template-rows .24s var(--ease-out),margin .24s var(--ease-out),border-color .2s ease,opacity .12s ease,transform .2s var(--ease-out),visibility 0s linear .24s;
 }
 
+.reasoning-effort[hidden] { display: none; }
+
 .reasoning-effort-clip {
   min-height: 0;
   overflow: hidden;
