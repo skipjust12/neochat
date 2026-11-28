@@ -312,6 +312,11 @@ func TestDirectMode_StopKeepsPartialReply(t *testing.T) {
 	if len(history) != 2 || history[0].Content != "hello" || history[1].Content != "partial " {
 		t.Fatalf("history = %+v, want the user message and the partial reply", history)
 	}
+	if len(history[1].Versions) != 1 || history[1].Versions[0].FinishReason != "stopped" ||
+		!strings.Contains(assistantHistoryContent(history[1]), "The user stopped this earlier reply") {
+		t.Fatal("the next model would treat the stopped reply as complete")
+	}
+
 }
 
 func TestDirectMode_StopSettlesOnEstimateNotUpperBound(t *testing.T) {
@@ -370,5 +375,23 @@ func TestDirectMode_ExtendedThinkingOffTurnsThinkingOffWithoutTouchingEffort(t *
 	}
 	if _, ok := standIn.lastBody(t)["reasoning"]; ok {
 		t.Fatal("a model without reasoning control must not get a reasoning block")
+	}
+}
+
+func TestPoeModelWithoutEffortControlReceivesAnswerPreference(t *testing.T) {
+	standIn := &polzaStandIn{reply: "Answer"}
+	s := newDirectServer(t, standIn)
+	for i := range s.Router.Catalog.Models {
+		if s.Router.Catalog.Models[i].ID == "gpt-6-luna" {
+			s.Router.Catalog.Models[i].Poe = true
+		}
+	}
+	req := chatRequest{UserID: "u1", PlanID: "pro", RequestedMode: "manual", ManualModelID: "gpt-6-luna", Message: "Explain the tradeoffs", ReasoningEffort: "max", providerKey: "test"}
+	if _, err := collectStream(s, context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	body := standIn.lastBody(t)
+	if body["reasoning"] != nil || !strings.Contains(fmt.Sprint(body["messages"]), "work through difficult parts thoroughly") {
+		t.Fatal("effort should be conveyed as an answer preference when the model exposes no control")
 	}
 }

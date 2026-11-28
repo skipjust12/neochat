@@ -157,7 +157,8 @@ func TestSearchProviderSelectionAndForcedSearch(t *testing.T) {
 				r := newBatchRun(t)
 				r.req.SearchProvider = engine
 				r.req.WebSearch = webSearchOn
-				r.req.Message = "Find the report"
+				r.req.Message = "What does this mean?"
+				r.req.Quote = "Company X revenue fell by 15 percent"
 				r.model = router.Model{ID: "test", Poe: true, ToolCalling: true}
 				r.prepared.plan = r.s.Plans["pro"]
 				searchResult := provider.GenerateResult{Text: `{"results":[{"url":"https://example.com/report","snippet":"The value is 123"}]}`}
@@ -181,6 +182,9 @@ func TestSearchProviderSelectionAndForcedSearch(t *testing.T) {
 					}
 					if gotPlugin || len(search.Requests) != 1 || !strings.Contains(fmt.Sprint(messages), "The value is 123") {
 						t.Error("Perplexity evidence was missing before model generation")
+					}
+					if len(search.Requests) == 1 && !strings.Contains(search.Requests[0].Messages[0].Content, r.req.Quote) {
+						t.Error("search discarded the selected quote")
 					}
 					return provider.GenerateResult{Text: "Found"}, nil
 				}

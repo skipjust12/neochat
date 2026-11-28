@@ -210,7 +210,9 @@ func assistantHistoryContent(m conversation.Message) string {
 	}
 	latest := m.Versions[len(m.Versions)-1]
 	content := inlineImageHistoryText(m.Content)
-	if (provider.GenerateResult{FinishReason: latest.FinishReason}).Truncated() {
+	if latest.FinishReason == "stopped" {
+		content = strings.TrimSpace(content + "\n\n[The user stopped this earlier reply. Its text is incomplete.]")
+	} else if (provider.GenerateResult{FinishReason: latest.FinishReason}).Truncated() {
 		content = strings.TrimSpace(content + "\n\n[This earlier reply ended at the output limit and is incomplete.]")
 	}
 	if len(latest.Images) > 0 {

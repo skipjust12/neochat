@@ -316,3 +316,21 @@ func TestPoeBuiltInSearchUsesResponsesOnBotQueryClient(t *testing.T) {
 		t.Fatalf("missing Poe search activity: %+v", result)
 	}
 }
+
+func TestPoeResponseDoesNotCountFailedSearchAsEvidence(t *testing.T) {
+	var response poeResponse
+	if err := json.Unmarshal([]byte(`{
+		"status":"completed",
+		"output":[
+			{"type":"web_search_call","status":"failed","action":{"sources":[{"url":"https://failed.example"}]}},
+			{"type":"web_search_call","status":"in_progress"},
+			{"type":"web_search_call","status":"completed","action":{"sources":[{"url":"https://success.example"}]}}
+		]
+	}`), &response); err != nil {
+		t.Fatal(err)
+	}
+	result, err := response.result()
+	if err != nil || result.WebSearches != 1 || len(result.Citations) != 1 || result.Citations[0].URL != "https://success.example" {
+		t.Fatalf("invalid search accounting: %+v %v", result, err)
+	}
+}

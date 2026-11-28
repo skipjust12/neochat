@@ -330,3 +330,19 @@ func reasoningFor(model router.Model, effort string, thinking *bool) (provider.R
 	}
 	return provider.Reasoning{}, false
 }
+
+// fallbackEffortNote expresses the requested depth when Poe exposes no
+// reasoning control. It does not set a compute budget or a vendor parameter.
+func fallbackEffortNote(effort string) string {
+	switch effort {
+	case "low":
+		return "Answer preference: solve straightforward requests directly. Keep checks proportionate to the task and preserve accuracy."
+	case "medium":
+		return "Answer preference: use a balanced level of analysis and check the facts and constraints that determine the answer."
+	case "high":
+		return "Answer preference: work carefully through ambiguities, verify important assumptions against the available evidence, and check the result before answering."
+	case "xhigh", "max":
+		return "Answer preference: work through difficult parts thoroughly, compare plausible interpretations or approaches, and verify important claims against the available evidence. State uncertainty when it affects the result."
+	}
+	return ""
+}

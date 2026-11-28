@@ -216,6 +216,7 @@ type poeResponse struct {
 	Status string `json:"status"`
 	Output []struct {
 		Type      string `json:"type"`
+		Status    string `json:"status"`
 		ID        string `json:"id"`
 		CallID    string `json:"call_id"`
 		Name      string `json:"name"`
@@ -288,6 +289,9 @@ func (r poeResponse) result() (GenerateResult, error) {
 				out.FinishReason = "tool_calls"
 			}
 		case "web_search_call":
+			if item.Status != "" && item.Status != "completed" {
+				continue
+			}
 			out.WebSearches++
 			for _, source := range item.Action.Sources {
 				out.Citations = append(out.Citations, WebResult{URL: source.URL, Title: source.Title})

@@ -1686,6 +1686,10 @@ func (s *Server) routeAndCall(ctx context.Context, req chatRequest, prepared pre
 		callCtx := ctx
 		if r, ok := reasoningFor(model, req.ReasoningEffort, req.ExtendedThinking); ok {
 			callCtx = provider.WithReasoning(callCtx, r)
+		} else if model.Poe && (req.ExtendedThinking == nil || *req.ExtendedThinking) {
+			if note := fallbackEffortNote(req.ReasoningEffort); note != "" {
+				messages = withSystemNote(messages, note)
+			}
 		}
 		generate := func(ctx context.Context, messages []provider.Message) (provider.GenerateResult, error) {
 			return s.billedCall(ctx, req, prepared.plan, generationPool(result, model), model.CostInputPerMTok, model.CostOutputPerMTok, model.MaxOutputTokens, gen, model.ResolveAPIModelID(), messages, call)
@@ -1837,7 +1841,7 @@ func (s *Server) persistStopped(ctx context.Context, req chatRequest, prepared p
 	}
 	persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	msg, err := s.persistTurn(persistCtx, req, prepared, model, conversation.ResponseVersion{Content: partial, ModelID: model.ID, CreatedAt: time.Now(), Activity: activity, ThoughtMS: thought.Milliseconds(), Reasoning: reasoning, Files: inlineImageFiles(partial)})
+	msg, err := s.persistTurn(persistCtx, req, prepared, model, conversation.ResponseVersion{Content: partial, FinishReason: "stopped", ModelID: model.ID, CreatedAt: time.Now(), Activity: activity, ThoughtMS: thought.Milliseconds(), Reasoning: reasoning, Files: inlineImageFiles(partial)})
 	if err != nil {
 		log.Printf("server: persist stopped response for conversation_id=%s: %v", prepared.conversationID, err)
 		return conversation.Message{}, false

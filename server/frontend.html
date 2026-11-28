@@ -871,9 +871,10 @@
     }
 
     function syncReasoningVisibility(){
+      const visible=document.getElementById('mode-manual').checked;
       const data=window.NeoChatModels&&window.NeoChatModels.current();
       const model=(data&&data.models||[]).find(model=>model.id===manualState.dataset.modelId);
-      const visible=document.getElementById('mode-manual').checked&&Boolean(model&&model.reasoning_control);
+      reasoningEffort.title=model&&!model.reasoning_control&&!model.kind?'This model receives effort as an answer preference. Poe does not expose a direct reasoning control for it.':'';
       reasoningEffort.hidden=!visible;
       reasoningEffort.toggleAttribute('inert',!visible);
       reasoningEffort.setAttribute('aria-hidden',visible?'false':'true');
@@ -1620,7 +1621,8 @@
     // rather than the landing page (the session check has the last word),
     // and so other tabs notice a sign-in, a sign-out or a switch of user.
     const signedInHintKey='neochat-signed-in';
-    const currentConversationStorageKey='neochat-current-conversation';
+    // Older builds persisted the open chat and in-flight request here.
+    try{localStorage.removeItem('neochat-current-conversation');localStorage.removeItem('neochat-active-stream')}catch(error){}
     // The user's own Poe key (Settings -> Account). Sent per request
     // as X-Provider-Key; the server never stores it.
     const providerKeyStorageKey='neochat-poe-provider-key-v1';
@@ -1925,10 +1927,7 @@
 
     // Shared by send and regenerate: settings that shape every reply.
     function applyReplySettings(request){
-      const selectedModelId=document.getElementById('manualState').dataset.modelId||'';
-      const data=window.NeoChatModels&&window.NeoChatModels.current();
-      const model=(data&&data.models||[]).find(model=>model.id===selectedModelId);
-      if(request.requested_mode!=='manual'||(model&&model.reasoning_control))request.reasoning_effort=selectedReasoningEffort();
+      request.reasoning_effort=selectedReasoningEffort();
       request.search_provider=document.getElementById('searchProvider').value;
       const webSearchMode=(document.getElementById('webSearchState').textContent||'Auto').trim().toLowerCase();
       request.web_search=['auto','on','off'].indexOf(webSearchMode)>-1?webSearchMode:'auto';
@@ -2102,7 +2101,7 @@
       if(userID)startLiveChannel();else stopLiveChannel();
       knownBalance=null;renderBalanceBanner();
       if(userID)refreshBalance();
-      if(!userID||!reattachStream(userID))loadConversations(true);
+      loadConversations();
     }
 
     // Signed-out visitors get the landing page (web/landing, mounted into
@@ -3724,10 +3723,11 @@
 
     function showCompletionStatus(message,reason){
       message.querySelector('.completion-status')?.remove();
-      if(!['length','max_tokens','max_output_tokens','incomplete'].includes(String(reason||'').trim().toLowerCase()))return;
+      const stopped=reason==='stopped';
+      if(!stopped&&!['length','max_tokens','max_output_tokens','incomplete'].includes(String(reason||'').trim().toLowerCase()))return;
       const note=document.createElement('p');
       note.className='stopped-note completion-status';
-      note.textContent='The answer reached the output limit and is incomplete.';
+      note.textContent=stopped?'Stopped':'The answer reached the output limit and is incomplete.';
       message.querySelector('.chat-copy')?.append(note);
     }
 
@@ -4866,7 +4866,6 @@
       incognitoMessages=[];
       incognitoState.checked=false;
       syncIncognitoGreeting();
-      storeValue(localStorage,currentConversationStorageKey,'');
       chatLog.replaceChildren();
       chatContent.classList.remove('has-chat');
       closeIncognitoExitConfirm();
@@ -4964,7 +4963,7 @@
         if(!response.ok&&response.status!==404)throw new Error((await response.text()).trim()||'Could not delete the project.');
         toast('Project deleted. Its chats are in Recent.');
         await showProjectsIndex();
-        loadConversations(false);
+        loadConversations();
       }catch(error){toast(error.message)}
     });
     function resetProjectDelete(){
@@ -5120,7 +5119,7 @@
     async function runSearch(){
       const query=searchQuery();
       const seq=++searchSeq;
-      if(query.length<2){if(query.length===0)loadConversations(false);return}
+      if(query.length<2){if(query.length===0)loadConversations();return}
       try{
         const response=await apiFetch('/conversations/search?q='+encodeURIComponent(query),{});
         if(!response.ok)throw new Error((await response.text()).trim()||'Search failed.');
@@ -5162,7 +5161,7 @@
       });
     }
 
-    async function loadConversations(restoreCurrent){
+    async function loadConversations(){
       const session=signedInUser();
       if(!session){
         setConversationListMessage('Sign in to load saved chats.');
@@ -5175,11 +5174,6 @@
         if(signedInUser()!==session)return;
         const conversations=Array.isArray(data.conversations)?data.conversations:[];
         if(searchQuery().length>=2)runSearch();else renderConversationList(conversations);
-        const savedID=storedValue(localStorage,currentConversationStorageKey);
-        if(restoreCurrent&&savedID&&conversations.some(function(item){return item.conversation_id===savedID})){
-          const savedConversation=conversations.find(function(item){return item.conversation_id===savedID});
-          await loadConversation(savedID,savedConversation.title,Boolean(savedConversation.pinned));
-        }
       }catch(error){
         setConversationListMessage('Could not load saved chats.');
       }
@@ -5202,7 +5196,6 @@
         incognitoMessages=[];
         incognitoState.checked=false;
         syncIncognitoGreeting();
-        storeValue(localStorage,currentConversationStorageKey,conversationID);
         clearComposerQuote();
         setComposerSearchMode(false);
         chatLog.replaceChildren();
@@ -5315,7 +5308,7 @@
     // request slot is free; refresh after that.
     function refreshAfterStop(){
       Promise.resolve(stopRequest).then(function(){
-        if(activeProject)refreshActiveProject();else loadConversations(false);
+        if(activeProject)refreshActiveProject();else loadConversations();
         seenCurrentChat();
       });
     }
@@ -5404,14 +5397,10 @@
     // connection (server/streamjob.go). When the connection drops -- the
     // phone put the app away, the network blinked -- the reply picks up
     // where it left off: up to five tries, "Streaming interrupted, retrying
-    // (n/5)" meanwhile, then the events it missed and the rest live. The
-    // stream is also noted in this browser, so a page the phone threw away
-    // and reloaded comes back to it (reattachStream).
+    // (n/5)" meanwhile, then the events it missed and the rest live.
     const STREAM_RETRIES=5;
     const STREAM_RETRY_DELAYS=[800,1500,3000,5000,8000];
     const STREAM_STALL_MS=45000;
-    const STREAM_RECORD_MS=15*60*1000;
-    const activeStreamStorageKey='neochat-active-stream';
     // The reply streaming now, for Stop: its idempotency key and stream id.
     let activeStream=null;
     let stopRequest=null;
@@ -5571,22 +5560,6 @@
           signal.removeEventListener('abort',forwardAbort);
         }
       }
-    }
-
-    // The note that lets a reloaded page rejoin a reply (saved chats only).
-    function saveStreamRecord(record){
-      if(record)storeValue(localStorage,activeStreamStorageKey,JSON.stringify(record));
-    }
-    function clearStreamRecord(record){
-      if(!record)return;
-      const saved=readStreamRecord();
-      if(saved&&saved.key===record.key)storeValue(localStorage,activeStreamStorageKey,'');
-    }
-    function readStreamRecord(){
-      try{
-        const record=JSON.parse(storedValue(localStorage,activeStreamStorageKey)||'null');
-        return record&&typeof record==='object'&&typeof record.key==='string'?record:null;
-      }catch(error){return null}
     }
 
     function lostConnectionText(saved){
@@ -5781,19 +5754,13 @@
       message.querySelectorAll('.chat-copy > .thought-time').forEach(function(element){element.remove()});
       const thought=imageGen?silentThought:thoughtTracker(message,thinkingStartedAt);
       const url=isIncognito?'/chat/stream':'/chat/regenerate/stream';
-      let asked=message.previousElementSibling;
-      while(asked&&!asked.matches('.chat-message.user'))asked=asked.previousElementSibling;
-      const record=isIncognito?null:{user:signedInUser(),key:request.idempotency_key,url:url,request:request,shown:asked?asked.dataset.messageText||'':'',quote:null,conversation_id:conversationID,id:'',at:Date.now()};
-      saveStreamRecord(record);
       let reloadAfter=false;
-      let keepRecord=false;
 
       try{
         await runChatStream({url:url,request:request,headers:chatHeaders(request),signal:controller.signal,message:message,
           onStream:function(id){
             activeStream.id=id;
             ownStreamIDs.add(id);
-            if(record){record.id=id;saveStreamRecord(record)}
           },
           onEvent:function(event,data){
           if(event==='error')throw new Error(data&&data.message?data.message:'The response stream failed.');
@@ -5842,7 +5809,7 @@
         updateAskState(true);
         scheduleBalanceCheck();
         if(!isIncognito)seenCurrentChat();
-        if(!isIncognito){if(activeProject)refreshActiveProject();else loadConversations(false)}
+        if(!isIncognito){if(activeProject)refreshActiveProject();else loadConversations()}
       }catch(error){
         if(imageGen)imageGen.cancel();
         stream.cancel();
@@ -5854,20 +5821,18 @@
         }else if(stopped&&receivedText){
           // Stopped mid-regeneration: the server kept what was streamed as
           // a new version, so show it as one.
-          message.responseVersions=(message.responseVersions||[]).concat([{content:receivedText,model_id:request.manual_model_id||'',activity:stoppedActivity(liveActivity),thought_ms:thought.ms(),reasoning:thought.reasoningText()}]);
-          if(isIncognito)incognitoMessages[incognitoMessages.length-1]={role:'assistant',content:receivedText};
+          message.responseVersions=(message.responseVersions||[]).concat([{content:receivedText,finish_reason:"stopped",model_id:request.manual_model_id||'',activity:stoppedActivity(liveActivity),thought_ms:thought.ms(),reasoning:thought.reasoningText()}]);
+          if(isIncognito)incognitoMessages[incognitoMessages.length-1]={role:'assistant',content:receivedText,finish_reason:'stopped',activity:privateActivity(stoppedActivity(liveActivity))};
           renderResponseVersion(message,message.responseVersions.length-1);
           message.classList.add('is-complete');
           if(!isIncognito)refreshAfterStop();
         }else{
           renderResponseVersion(message,previousIndex);
           message.classList.add('is-complete');
-          keepRecord=Boolean(error.lost);
           toast(stopped?'Stopped.':error.lost?lostConnectionText(!isIncognito):'Could not regenerate: '+error.message);
         }
         updateAskState(false);
       }finally{
-        if(!keepRecord)clearStreamRecord(record);
         activeStream=null;
         setSending(false);
         if(reloadAfter)reloadCurrentConversation();
@@ -5936,26 +5901,20 @@
       activeAbort=controller;
       activeStream={key:request.idempotency_key,id:''};
       const thought=imageGen?silentThought:thoughtTracker(pending,thinkingStartedAt);
-      const record=activeChatIncognito?null:{user:session,key:request.idempotency_key,url:'/chat/stream',request:request,shown:request.message||'',quote:request.quote||null,conversation_id:conversationID,id:'',at:Date.now()};
-      saveStreamRecord(record);
       let reloadAfter=false;
-      let keepRecord=false;
 
       try{
         await runChatStream({url:'/chat/stream',request:request,headers:chatHeaders(request),signal:controller.signal,message:pending,
           onStream:function(id){
             activeStream.id=id;
             ownStreamIDs.add(id);
-            if(record){record.id=id;saveStreamRecord(record)}
           },
           onEvent:function(event,data){
           if(event==='error')throw new Error(data&&data.message?data.message:'The response stream failed.');
           if(event==='meta'){
             if(!activeChatIncognito){
               conversationID=data.conversation_id||conversationID;
-              storeValue(localStorage,currentConversationStorageKey,conversationID);
-              if(record){record.conversation_id=conversationID;saveStreamRecord(record)}
-            }
+                  }
             return;
           }
           if(event==='reasoning'){thought.reasoning(data&&data.text?String(data.text):'');return}
@@ -5986,8 +5945,7 @@
             terminalData=data;
             if(!activeChatIncognito){
               conversationID=data.conversation_id||conversationID;
-              storeValue(localStorage,currentConversationStorageKey,conversationID);
-            }
+                  }
             pending.classList.remove('is-pending');
             thought.done(data);
             const madeImages=(Array.isArray(data.images)&&data.images.length>0)||(Array.isArray(data.videos)&&data.videos.length>0);
@@ -6011,7 +5969,7 @@
         if(activeChatIncognito){
           incognitoMessages.push({role:'user',content:request.message,quote:request.quote,search_mode:request.search_mode,attachments:request.attachments},{role:'assistant',content:terminalData.response_text||imageHistoryNote(terminalData.images,terminalData.videos),finish_reason:terminalData.finish_reason,questionnaire:terminalData.questionnaire||undefined,activity:privateActivity(terminalData.activity)});
         }else if(!activeChatIncognito){
-          if(activeProject)refreshActiveProject();else loadConversations(false);
+          if(activeProject)refreshActiveProject();else loadConversations();
         }
       }catch(error){
         if(imageGen)imageGen.cancel();
@@ -6023,19 +5981,16 @@
           const body=pending.querySelector('.chat-text');
           thought.stop();
           if(receivedText){
-            pending.responseVersions=[{content:receivedText,model_id:request.manual_model_id||'',activity:stoppedActivity(liveActivity),thought_ms:thought.ms(),reasoning:thought.reasoningText()}];
+            pending.responseVersions=[{content:receivedText,finish_reason:"stopped",model_id:request.manual_model_id||'',activity:stoppedActivity(liveActivity),thought_ms:thought.ms(),reasoning:thought.reasoningText()}];
             pending.responseVersionIndex=0;
             renderResponseVersion(pending,0);
             pending.classList.add('is-complete');
           }else{
             body.replaceChildren();
           }
-          const note=document.createElement('p');
-          note.className='stopped-note';
-          note.textContent='Stopped';
-          body.append(note);
+          if(!receivedText)showCompletionStatus(pending,'stopped');
           if(activeChatIncognito&&receivedText){
-            incognitoMessages.push({role:'user',content:request.message,quote:request.quote,search_mode:request.search_mode,attachments:request.attachments},{role:'assistant',content:receivedText});
+            incognitoMessages.push({role:'user',content:request.message,quote:request.quote,search_mode:request.search_mode,attachments:request.attachments},{role:'assistant',content:receivedText,finish_reason:'stopped',activity:privateActivity(stoppedActivity(liveActivity))});
           }else if(!activeChatIncognito&&receivedText){
             refreshAfterStop();
           }
@@ -6050,8 +6005,6 @@
         pending.classList.add('is-error');
         const body=pending.querySelector('.chat-text');
         const reason=error.lost?lostConnectionText(!activeChatIncognito&&Boolean(conversationID)):error.message;
-        // A reload can still rejoin it (reattachStream).
-        keepRecord=Boolean(error.lost);
         if(partialText){
           renderMarkdown(body,partialText);
           const note=document.createElement('p');
@@ -6061,7 +6014,6 @@
           body.textContent=error.lost?reason:'Could not get a response: '+reason;
         }
       }finally{
-        if(!keepRecord)clearStreamRecord(record);
         activeStream=null;
         setSending(false);
         if(reloadAfter)reloadCurrentConversation();
@@ -6074,44 +6026,25 @@
       if(conversationID)loadConversation(conversationID,currentConversationTitle,currentConversationPinned);
     }
 
-    // A page the phone threw away and reloaded comes back here: if this
-    // browser was streaming a reply into a saved chat, it streams again
-    // (from the start of the reply), then the chat loads as usual. The chat
-    // list waits till then: the server serves history only between replies.
-    function reattachStream(userID){
-      const record=readStreamRecord();
-      if(!record)return false;
-      const usable=record.user===userID&&Date.now()-Number(record.at)<STREAM_RECORD_MS&&(record.id||(record.url&&record.request));
-      if(!usable){storeValue(localStorage,activeStreamStorageKey,'');return false}
-      resumeRecordedStream(record);
-      return true;
-    }
-
-    // followReply streams a reply this page didn't send -- one from before
-    // a reload, or from another device -- into pending. It resolves with
+    // followReply attaches to a live answer in a chat the user has opened. It resolves with
     // how that went: 'done', 'stopped', 'ended' (the server no longer has
     // it) or 'lost'.
-    async function followReply(pending,options){
+    async function followReply(pending,streamID){
       setThinkingState(pending);
       setSending(true);
       const stream=createSmoothMessageStream(pending);
       const thought=thoughtTracker(pending,performance.now());
       const controller=new AbortController();
       activeAbort=controller;
-      activeStream={key:options.key||'',id:options.streamID||''};
+      activeStream={key:'',id:streamID};
       let outcome='done';
       try{
-        await runChatStream({streamID:options.streamID||'',url:options.url,request:options.request,headers:options.request?chatHeaders(options.request):{},signal:controller.signal,message:pending,
+        await runChatStream({streamID:streamID,signal:controller.signal,message:pending,
           onStream:function(id){
             activeStream.id=id;
-            if(options.onStream)options.onStream(id);
           },
           onEvent:function(event,data){
             if(event==='error')throw new Error(data&&data.message?data.message:'The response stream failed.');
-            if(event==='meta'){
-              if(data&&data.conversation_id&&options.onConversation)options.onConversation(data.conversation_id);
-              return;
-            }
             if(event==='reasoning'){thought.reasoning(data&&data.text?String(data.text):'');return}
             if(event==='title'){if(data)chatNamed(data.conversation_id,data.title);return}
             if(event==='activity'){thought.activity(Array.isArray(data&&data.activity)?data.activity:[]);return}
@@ -6147,28 +6080,6 @@
         setSending(false);
       }
       return outcome;
-    }
-
-    async function resumeRecordedStream(record){
-      if(record.conversation_id){
-        conversationID=record.conversation_id;
-        storeValue(localStorage,currentConversationStorageKey,conversationID);
-      }
-      activeChatIncognito=false;
-      chatLog.replaceChildren();
-      setConversationListMessage('Finishing the last answer…');
-      appendMessage('user',record.shown||'',{quote:record.quote||undefined});
-      const pending=appendMessage('assistant','');
-      pending.classList.add('is-pending','is-latest-response');
-      if(record.id)ownStreamIDs.add(record.id);
-      const outcome=await followReply(pending,{streamID:record.id||'',key:record.key,url:record.url,request:record.request,
-        onStream:function(id){record.id=id;ownStreamIDs.add(id);saveStreamRecord(record)},
-        onConversation:function(id){conversationID=id;storeValue(localStorage,currentConversationStorageKey,id)}});
-      if(outcome==='lost')return; // the note stays: a later reload tries again
-      clearStreamRecord(record);
-      // The whole chat as stored, this reply included.
-      await Promise.resolve(stopRequest);
-      loadConversations(true);
     }
 
     /* ---------- live replies on every device ---------- */
@@ -6234,7 +6145,7 @@
       scheduleBalanceCheck(); // another device spent from the same key, likely
       if(ownStreamIDs.has(notice.stream_id))return;
       if(sending)return; // this page is busy with a reply of its own; it refreshes after
-      if(activeProject)refreshActiveProject();else loadConversations(false);
+      if(activeProject)refreshActiveProject();else loadConversations();
       if(conversationID===notice.conversation_id&&followingStreamID!==notice.stream_id)reloadCurrentConversation();
     }
 
@@ -6253,7 +6164,7 @@
       const pending=appendMessage('assistant','');
       pending.classList.add('is-pending','is-latest-response');
       chatLog.scrollTop=chatLog.scrollHeight;
-      const outcome=await followReply(pending,{streamID:notice.stream_id});
+      const outcome=await followReply(pending,notice.stream_id);
       followingStreamID='';
       // Done with it here, whenever its "finished" comes.
       ownStreamIDs.add(notice.stream_id);
@@ -6262,7 +6173,7 @@
       if(outcome==='lost')return;
       await Promise.resolve(stopRequest);
       if(conversationID===notice.conversation_id)reloadCurrentConversation();
-      if(activeProject)refreshActiveProject();else loadConversations(false);
+      if(activeProject)refreshActiveProject();else loadConversations();
     }
 
     // Sidebar: a dot on chats with a reply streaming, and a stand-in row for
@@ -6384,7 +6295,7 @@
         await updateCurrentConversation({pinned:!currentConversationPinned});
         currentConversationPinned=!currentConversationPinned;
         closeChatActions();
-        if(activeProject){await refreshActiveProject();renderProjectHome()}else await loadConversations(false);
+        if(activeProject){await refreshActiveProject();renderProjectHome()}else await loadConversations();
         toast(currentConversationPinned?'Chat pinned':'Chat unpinned');
       }catch(error){toast(error.message)}
     });
@@ -6426,7 +6337,7 @@
       stopRename();
       try{
         await updateCurrentConversation({title:title});
-        if(activeProject){await refreshActiveProject();renderProjectHome()}else await loadConversations(false);
+        if(activeProject){await refreshActiveProject();renderProjectHome()}else await loadConversations();
       }catch(error){
         setConversationTitle(previous);
         pageTitle.textContent=previous;
@@ -6580,7 +6491,7 @@
           if(!response.ok)throw new Error((await response.text()).trim()||'Could not delete chat.');
           resetConversation();
           closeChatActions();
-          if(activeProject){await refreshActiveProject();renderProjectHome()}else await loadConversations(false);
+          if(activeProject){await refreshActiveProject();renderProjectHome()}else await loadConversations();
           toast('Chat deleted');
         }catch(error){toast(error.message);if(button&&button.holdReset)button.holdReset()}
       }
