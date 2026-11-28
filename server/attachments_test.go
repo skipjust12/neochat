@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	"image/png"
 	"mime/multipart"
@@ -213,12 +214,6 @@ func TestChatAttachmentGuards(t *testing.T) {
 	_, image := uploadVia(t, s.Mux(), issueTestKey(t, s, "u1"), "cat.png", testPNG)
 	base := chatRequest{UserID: "u1", PlanID: "pro", Message: "hi", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user"}
 
-	incognito := base
-	incognito.Incognito, incognito.Attachments = true, []string{image.ID}
-	if _, err := collectStream(s, ctx, incognito); !strings.Contains(clientErrorMessage(err), "incognito") {
-		t.Fatalf("incognito with files: %v", err)
-	}
-
 	foreign := base
 	foreign.UserID, foreign.Attachments = "u2", []string{image.ID}
 	if _, err := collectStream(s, ctx, foreign); !strings.Contains(clientErrorMessage(err), "no longer available") {
@@ -334,5 +329,42 @@ func TestAttachmentSweeperStopsWithContext(t *testing.T) {
 	case <-done:
 	case <-time.After(2 * time.Second):
 		t.Fatal("sweeper did not stop when its context was canceled")
+	}
+}
+
+func TestPrivateFollowUpReattachesUnclaimedUpload(t *testing.T) {
+	standIn := &polzaStandIn{reply: "I can see the image."}
+	s := newDirectServer(t, standIn)
+	ctx := context.Background()
+	_, image := uploadVia(t, s.Mux(), issueTestKey(t, s, "u1"), "map.png", testPNG)
+	req := chatRequest{UserID: "u1", PlanID: "pro", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", Incognito: true, Attachments: []string{image.ID}}
+	if _, err := collectStream(s, ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	file, err := s.Attachments.Get(ctx, "u1", image.ID)
+	if err != nil || file.ConversationID != "" {
+		t.Fatalf("private upload was claimed: %v", err)
+	}
+	req.Attachments = nil
+	req.Message = "What is on the right?"
+	req.IncognitoHistory = []incognitoMessage{{Role: "user", Attachments: []string{image.ID}}, {Role: "assistant", Content: "I can see the image."}}
+	if _, err := collectStream(s, ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	body := fmt.Sprint(standIn.lastBody(t))
+	if !strings.Contains(body, "data:image/png;base64,") || !strings.Contains(body, req.Message) {
+		t.Fatal("private follow-up lost the earlier image or the question")
+	}
+	for _, owner := range []string{"u2", "u1"} {
+		if owner == "u1" {
+			must(t, s.Attachments.Claim(ctx, owner, "saved-chat", []string{image.ID}))
+		}
+		req.UserID = owner
+		if _, err := collectStream(s, ctx, req); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(fmt.Sprint(standIn.lastBody(t)), "data:image/png;base64,") {
+			t.Fatal("private history reattached another owner's file or an upload claimed by a different chat")
+		}
 	}
 }
