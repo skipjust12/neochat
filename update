@@ -1,0 +1,54 @@
+#!/bin/bash
+# Upgrade the original vps/neo deployment to the reviewed Poe release.
+set -euo pipefail
+exec 9>/run/neochat-install.lock
+flock -n 9 || exit 1
+cd /opt/neochat
+old=ddd93221b9d0bb6af30ca8d5c1b41c0c726fd737
+new=8b9f355617c8129b111e5d9e00c6230c4dd6ddc8
+read -r ip installed < .vps-install
+compose() { docker compose -p neochat -f compose.production.yml "$@"; }
+verify() {
+    curl -fsS --resolve "$ip:443:127.0.0.1" --max-time 15 "https://$ip/health" &&
+    curl -fsS --resolve "$ip:443:127.0.0.1" --max-time 20 "https://$ip/" | grep -F 'Your Poe API key' >/dev/null
+}
+if [[ $installed == "$new" ]]; then
+    verify && echo "Poe $new OK"
+    exit $?
+fi
+[[ $installed == "$old" && $(git rev-parse HEAD) == "$old" && -s .env ]] || { echo "Unexpected installation"; exit 1; }
+git diff --exit-code --quiet HEAD -- . ':!Dockerfile' ':!Caddyfile' || { echo "Local changes detected"; exit 1; }
+echo '4df896a6826a51b14ffa50776f2e3a0ebea15790810819428e98fe0b5179ad64  Dockerfile' | sha256sum -c -
+git fetch --depth=1 https://github.com/skipjust12/neochat.git "$new"
+backup=$(mktemp -d /opt/neochat-backup.XXXXXXXX)
+echo "Backup: $backup"
+cp -p .env .vps-install Caddyfile Dockerfile "$backup/"
+previous=$(docker inspect -f '{{.Image}}' neochat-server)
+docker tag "$previous" neochat-server:before-poe
+compose exec -T postgres sh -ec 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$backup/postgres.dump"
+test -s "$backup/postgres.dump"
+switched=no
+rollback() {
+    trap - EXIT
+    echo "Update failed. Restoring previous application."
+    git restore --source=HEAD -- Dockerfile
+    git checkout --detach "$old"
+    cp -p "$backup/Dockerfile" "$backup/.vps-install" .
+    docker tag "$previous" neochat-server:latest
+    if [[ $switched == yes ]]; then
+        compose up -d --no-deps --no-build --force-recreate --wait --wait-timeout 120 server
+    fi
+}
+trap rollback EXIT
+git restore --source=HEAD -- Dockerfile
+git checkout --detach "$new"
+sed -i '/^RUN CGO_ENABLED=0 go build/a RUN CGO_ENABLED=0 go build -o /out/issuekey ./cmd/issuekey
+/^COPY --from=build .*server/a COPY --from=build /out/issuekey ./issuekey' Dockerfile
+compose config -q
+compose build server
+switched=yes
+compose up -d --no-deps --no-build --force-recreate --wait --wait-timeout 180 server
+verify
+echo "$ip $new" > .vps-install
+trap - EXIT
+echo "Poe $new OK https://$ip/"
