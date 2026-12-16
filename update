@@ -41,6 +41,7 @@ rollback() {
 }
 trap rollback EXIT
 git restore --source=HEAD -- Dockerfile
+umask 022  # Files checked out below must be readable by the container user.
 git checkout --detach "$new"
 sed -i '/^RUN CGO_ENABLED=0 go build/a RUN CGO_ENABLED=0 go build -o /out/issuekey ./cmd/issuekey
 /^COPY --from=build .*server/a COPY --from=build /out/issuekey ./issuekey' Dockerfile
