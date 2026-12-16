@@ -1,0 +1,73 @@
+#!/bin/bash
+# Fresh Ubuntu 24.04 host. Run as root with the public IPv4 as the only argument.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+[[ $EUID == 0 ]] || { echo "Run as root"; exit 1; }
+ip=${1:?Usage: bash neo PUBLIC_IPV4}
+python3 -c 'import ipaddress,sys; sys.exit(not ipaddress.IPv4Address(sys.argv[1]).is_global)' "$ip"
+rev=ddd93221b9d0bb6af30ca8d5c1b41c0c726fd737
+app=/opt/neochat
+exec 9>/run/neochat-install.lock
+flock -n 9 || exit 1
+
+apt-get update
+apt-get install -y git openssl ca-certificates curl
+if ! command -v docker >/dev/null; then
+    apt-get install -y docker.io docker-compose-v2 docker-buildx
+elif ! docker compose version; then
+    apt-get install -y docker-compose-v2
+fi
+systemctl enable --now docker
+compose() { docker compose -f compose.production.yml "$@"; }
+
+if [[ ! -e $app ]]; then
+    if docker ps -a --format '{{.Names}}' | grep '^neochat-' ||
+       docker volume ls -q | grep '^neochat_'; then
+        echo 'Existing NeoChat resources found. Stopping.'
+        exit 1
+    fi
+    stage=$(mktemp -d /opt/neochat.XXXXXXXX)
+    trap 'rm -rf -- "$stage"' EXIT
+    cd "$stage"
+    git init -q
+    git fetch --depth=1 https://github.com/skipjust12/neochat.git "$rev"
+    git checkout --detach FETCH_HEAD
+    install -m 600 .env.example .env
+    for key in POSTGRES_PASSWORD REDIS_PASSWORD SEARXNG_SECRET; do
+        sed -i "s/^$key=.*/$key=$(openssl rand -hex 32)/" .env
+    done
+    sed -i "s/^NEOCHAT_DOMAIN=.*/NEOCHAT_DOMAIN=$ip/" .env
+    printf '\nTERMINAL_ENABLED=false\n' >> .env
+    cat > Caddyfile <<EOF
+{
+    default_sni $ip
+}
+https://$ip {
+    tls {
+        issuer acme {
+            dir https://acme-v02.api.letsencrypt.org/directory
+            profile shortlived
+        }
+    }
+    reverse_proxy server:8080
+}
+EOF
+    sed -i '/^RUN CGO_ENABLED=0 go build/a RUN CGO_ENABLED=0 go build -o /out/issuekey ./cmd/issuekey
+/^COPY --from=build .*server/a COPY --from=build /out/issuekey ./issuekey' Dockerfile
+    echo "$ip $rev" > .vps-install
+    mv -T "$stage" "$app"
+    trap - EXIT
+fi
+cd "$app"
+grep -Fxq "$ip $rev" .vps-install || { echo "Unmanaged installation or different IP"; exit 1; }
+compose config -q
+compose up -d --build --wait --wait-timeout 300
+curl --resolve "$ip:443:127.0.0.1" --retry 24 --retry-delay 5 --retry-all-errors --max-time 10 -fsS "https://$ip/health" || {
+    compose logs --tail 20 proxy
+    exit 1
+}
+echo " Open https://$ip/"
+if [[ ! -e .owner-issued ]]; then
+    compose exec -T server ./issuekey -user_id=owner -plan_id=pro
+    touch .owner-issued
+fi
