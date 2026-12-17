@@ -13,20 +13,20 @@ import (
 
 func TestSecurityRequestSlotIsPerUser(t *testing.T) {
 	s := &Server{Idempotency: idempotency.NewInMemoryStore()}
-	release, err := s.acquireRequest(context.Background(), chatRequest{UserID: "user"})
+	release, err := s.acquireRequest(context.Background(), chatRequest{UserID: "user"}, func() {})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.acquireRequest(context.Background(), chatRequest{UserID: "user"}); err == nil {
+	if _, err := s.acquireRequest(context.Background(), chatRequest{UserID: "user"}, func() {}); err == nil {
 		t.Fatal("parallel request accepted")
 	}
-	other, err := s.acquireRequest(context.Background(), chatRequest{UserID: "other"})
+	other, err := s.acquireRequest(context.Background(), chatRequest{UserID: "other"}, func() {})
 	if err != nil {
 		t.Fatal(err)
 	}
 	other()
 	release()
-	next, err := s.acquireRequest(context.Background(), chatRequest{UserID: "user"})
+	next, err := s.acquireRequest(context.Background(), chatRequest{UserID: "user"}, func() {})
 	if err != nil {
 		t.Fatal(err)
 	}

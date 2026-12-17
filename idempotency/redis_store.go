@@ -40,20 +40,40 @@ var reserveScript = redis.NewScript(`
  return ''
 `)
 
+// Only the account-wide slot needs a heartbeat. Client replay keys keep
+// their full lifetime even when a worker disappears.
+const ActiveTTL = 30 * time.Second
+
+var renewScript = redis.NewScript(`
+ if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end
+ return redis.call('PEXPIRE',KEYS[1],ARGV[2])
+`)
+
+func reservation(owner string) string {
+	data, _ := json.Marshal(envelope{State: "in_flight", Owner: owner})
+	return string(data)
+}
+
+func (s *RedisStore) RenewActive(ctx context.Context, userID, owner string) error {
+	data := reservation(owner)
+	n, err := renewScript.Run(ctx, s.rdb, []string{idemKey(userID, "active-request")}, data, ActiveTTL.Milliseconds()).Int()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return ErrLeaseLost
+	}
+	return nil
+}
+
 var completeScript = redis.NewScript(`
- local value=redis.call('GET',KEYS[1])
- if not value then return 0 end
- local entry=cjson.decode(value)
- if entry.state~='in_flight' or entry.owner~=ARGV[1] then return 0 end
+ if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end
  redis.call('SET',KEYS[1],ARGV[2],'PX',ARGV[3])
  return 1
 `)
 
 var releaseScript = redis.NewScript(`
- local value=redis.call('GET',KEYS[1])
- if not value then return 0 end
- local entry=cjson.decode(value)
- if entry.state~='in_flight' or entry.owner~=ARGV[1] then return 0 end
+ if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end
  redis.call('DEL',KEYS[1])
  return 1
 `)
@@ -63,11 +83,12 @@ func (s *RedisStore) Reserve(ctx context.Context, userID, key string) (Record, b
 	if err != nil {
 		return Record{}, false, err
 	}
-	data, err := json.Marshal(envelope{State: "in_flight", Owner: owner})
-	if err != nil {
-		return Record{}, false, err
+	data := reservation(owner)
+	ttl := reserveTTL
+	if key == "active-request" {
+		ttl = ActiveTTL
 	}
-	raw, err := reserveScript.Run(ctx, s.rdb, []string{idemKey(userID, key)}, string(data), reserveTTL.Milliseconds()).Text()
+	raw, err := reserveScript.Run(ctx, s.rdb, []string{idemKey(userID, key)}, data, ttl.Milliseconds()).Text()
 	if err != nil {
 		return Record{}, false, fmt.Errorf("idempotency: reserve: %w", err)
 	}
@@ -97,7 +118,7 @@ func (s *RedisStore) Complete(ctx context.Context, userID, key string, record Re
 	if ttl <= 0 {
 		return fmt.Errorf("idempotency: completed TTL must be positive")
 	}
-	ok, err := completeScript.Run(ctx, s.rdb, []string{idemKey(userID, key)}, record.Owner, string(data), ttl.Milliseconds()).Int()
+	ok, err := completeScript.Run(ctx, s.rdb, []string{idemKey(userID, key)}, reservation(record.Owner), string(data), ttl.Milliseconds()).Int()
 	if err != nil {
 		return err
 	}
@@ -111,7 +132,7 @@ func (s *RedisStore) Release(ctx context.Context, userID, key, owner string) err
 	if owner == "" {
 		return ErrLeaseLost
 	}
-	ok, err := releaseScript.Run(ctx, s.rdb, []string{idemKey(userID, key)}, owner).Int()
+	ok, err := releaseScript.Run(ctx, s.rdb, []string{idemKey(userID, key)}, reservation(owner)).Int()
 	if err != nil {
 		return err
 	}

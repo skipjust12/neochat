@@ -2018,7 +2018,7 @@ func (s *Server) handle(ctx context.Context, req chatRequest, plan limits.PlanLi
 		return cached, nil
 	}
 
-	release, err := s.acquireRequest(ctx, req)
+	release, err := s.acquireRequest(ctx, req, cancel)
 	if err != nil {
 		s.finishIdempotent(ctx, req, chatResponse{}, err)
 		return chatResponse{}, err
@@ -2081,7 +2081,7 @@ func (s *Server) handleStream(ctx context.Context, req chatRequest, plan limits.
 		return nil
 	}
 
-	release, err := s.acquireRequest(ctx, req)
+	release, err := s.acquireRequest(ctx, req, cancel)
 	if err != nil {
 		s.finishIdempotent(ctx, req, chatResponse{}, err)
 		return err

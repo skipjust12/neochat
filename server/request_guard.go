@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"log"
 	"neochat/auth"
 	"neochat/idempotency"
 	"net/http"
@@ -21,7 +22,7 @@ func (s *Server) chatTimeout() time.Duration {
 
 // acquireRequest permits one active chat per user across server instances.
 // Client idempotency keys use a different namespace in the same store.
-func (s *Server) acquireRequest(ctx context.Context, req chatRequest) (func(), error) {
+func (s *Server) acquireRequest(ctx context.Context, req chatRequest, cancelWork context.CancelFunc) (func(), error) {
 	if s.Idempotency == nil {
 		return func() {}, nil
 	}
@@ -29,10 +30,46 @@ func (s *Server) acquireRequest(ctx context.Context, req chatRequest) (func(), e
 	if err != nil {
 		return nil, err
 	}
+	stop := make(chan struct{})
+	if store, ok := s.Idempotency.(interface {
+		RenewActive(context.Context, string, string) error
+	}); ok {
+		go func() {
+			ticker := time.NewTicker(idempotency.ActiveTTL / 3)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-stop:
+					return
+				case <-ticker.C:
+					refresh, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+					err := store.RenewActive(refresh, req.UserID, lease.Owner)
+					cancel()
+					if err != nil {
+						select {
+						case <-stop:
+							return
+						default:
+						}
+						log.Printf("active request renewal failed: %v", err)
+						cancelWork()
+						return
+					}
+				}
+			}
+		}()
+	}
 	return func() {
+		close(stop)
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
-		_ = s.Idempotency.Release(cleanup, req.UserID, "active-request", lease.Owner)
+		for attempt := 0; attempt < 2; attempt++ {
+			err := s.Idempotency.Release(cleanup, req.UserID, "active-request", lease.Owner)
+			if err == nil || errors.Is(err, idempotency.ErrLeaseLost) {
+				return
+			}
+			log.Printf("active request release failed: %v", err)
+		}
 	}, nil
 }
 
@@ -40,7 +77,7 @@ func (s *Server) withRequestSlot(next identityHandler) identityHandler {
 	return func(w http.ResponseWriter, r *http.Request, identity auth.Identity) {
 		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 		defer cancel()
-		release, err := s.acquireRequest(ctx, chatRequest{UserID: identity.UserID})
+		release, err := s.acquireRequest(ctx, chatRequest{UserID: identity.UserID}, cancel)
 		if err != nil {
 			status := http.StatusServiceUnavailable
 			if errors.Is(err, idempotency.ErrInFlight) {
