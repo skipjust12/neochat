@@ -63,11 +63,20 @@ function dismissStartup(){
   setTimeout(()=>view.remove(),240);
 }
 function startupReady(){
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',dismissStartup,{once:true});
+  if(document.documentElement.classList.contains('is-guest')&&document.readyState==='loading')document.addEventListener('DOMContentLoaded',dismissStartup,{once:true});
   else dismissStartup();
 }
 // A stalled network request must never trap the user behind the splash.
 setTimeout(dismissStartup,12000);
+// Start the cookie check while the browser downloads the UI. Key exchange
+// must still run first on desktop and on tabs with a legacy credential.
+function fetchSession(){
+  return fetch('/auth/session',{credentials:'same-origin',headers:{'X-NeoChat-Request':'1'}}).catch(()=>null);
+}
+let startupSession=null;
+try{
+  if(!location.hash&&!sessionStorage.getItem('neochat-api-key'))startupSession=fetchSession();
+}catch(error){}
 </script>
 <link rel="stylesheet" href="/assets/fluid.css?v=38" />
 <link rel="stylesheet" href="/assets/model-manager.css?v=1">
@@ -2125,7 +2134,7 @@ setTimeout(dismissStartup,12000);
       sessionUser=userID;
       settingsReady=false;pendingPreferences=null;lastModelSelection='';clearTimeout(settingsTimer);
       loadCustomModels();
-      const settings=userID&&window.NeoChatPreferences?syncSettings():null;
+      if(userID&&window.NeoChatPreferences)syncSettings();
       conversationID='';
       setConversationTitle('New chat');
       currentConversationPinned=false;
@@ -2141,7 +2150,7 @@ setTimeout(dismissStartup,12000);
       if(userID)startLiveChannel();else stopLiveChannel();
       knownBalance=null;renderBalanceBanner();
       if(userID)refreshBalance();
-      return Promise.allSettled([settings,loadConversations()]);
+      loadConversations();
     }
 
     // Signed-out visitors get the landing page (web/landing, mounted into
@@ -2158,7 +2167,8 @@ setTimeout(dismissStartup,12000);
         const signedIn=Boolean(userID);
         storeValue(localStorage,signedInHintKey,userID);
         document.documentElement.classList.toggle('is-guest',!signedIn);
-        Promise.resolve(switchSession(userID)).then(startupReady,startupReady);
+        switchSession(userID);
+        startupReady();
         listeners.forEach(function(listener){listener(signedIn)});
       }
       async function signedInAs(response){
@@ -2197,8 +2207,9 @@ setTimeout(dismissStartup,12000);
       // and ask again, backing off up to half a minute.
       async function check(){
         const started=generation;
-        let response=null;
-        try{response=await fetch('/auth/session',{credentials:'same-origin',headers:{'X-NeoChat-Request':'1'}})}catch(error){}
+        const pending=startupSession;
+        startupSession=null;
+        const response=await (pending||fetchSession());
         if(started!==generation)return;
         if(response&&response.ok){checkDelay=1000;await signedInAs(response);return}
         if(isSignedIn())setConversationListMessage('Could not reach NeoChat. Retrying…');
