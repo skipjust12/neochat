@@ -1,6 +1,6 @@
 # NeoChat
 
-Personal chat client for [Polza](https://polza.ai). [Run locally](docs/running-locally.md) · [Models, Flex and tools](docs/polza.md)
+Personal chat client for [Polza](https://polza.ai). [Deploy on Vercel](docs/vercel.md) · [Run locally](docs/running-locally.md) · [Models, Flex and tools](docs/polza.md)
 
 Use Settings → Account to enter your Polza key. Choose a model in Manual mode. Only the selected model answers. Automatic catalog updates and web search remain available.
 
@@ -206,9 +206,9 @@ Known, not all resolved:
 - Code blocks show their language and a Copy button and are highlighted by a vendored highlight.js.
 - Quoting: select words in an answer and press Ask, and the selection lands in the composer as a quote card. The next message goes out with it (`"quote"`), the model reads it as a `>` blockquote in front of the question, and the thread shows it above the user's message, history and regenerations included.
 - Vision-capable models can inspect a rendered PNG/JPEG/WebP/GIF themselves with `view_image(path)`, correct it and inspect it again before `show_image`. Inspections send image bytes only to the active model context; they create no chat image or downloadable attachment. The activity stays in the thinking block. Both server and connected-computer files are supported.
-- Chat prompts retain Linux/bash/Python terminal guidance, error handling, files, inline images and artifacts. Windows-specific and MCP guidance has been removed; MCP tools are not exposed to models.
+- The model requests terminal guidance and command tools through open_workspace only when needed. Windows-specific and MCP guidance has been removed; MCP tools are not exposed to models.
 - Questionnaires: on open-ended requests a model can ask a few questions first (`ask_user`). They open as a panel above the composer (in its place on phones), with single and multiple choice and a field for the user's own answer on every question, and go back to the model as a `Q: … / A: …` message.
-- Choose Perplexity Sonar Pro or the Polza web plugin. Search results and fetched pages appear in the conversation history.
+- Choose Polza with Google, Perplexity Sonar Pro or Perplexity Sonar. Search results and fetched pages appear in the conversation history.
 - Streaming: implemented (`POST /chat/stream`), sharing the full pipeline with the non-streaming path.
 - Conversation storage, tokenizer/context estimation, long-conversation summarization, idempotency, per-request cost logging: all implemented and Postgres/Redis-backed.
 - Authentication and per-user rate limiting: implemented — API-key auth, browser sessions that keep the web UI signed in for 30 days, no self-serve signup yet.

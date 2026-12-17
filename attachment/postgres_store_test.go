@@ -100,3 +100,19 @@ func TestPostgresStoreSweep(t *testing.T) {
 		}
 	}
 }
+
+func TestUploadAcrossInstances(t *testing.T) {
+	db := dbtest.Postgres(t)
+	a, b := NewPostgresStore(db), NewPostgresStore(db)
+	ctx := context.Background()
+	if _, err := a.UploadPart(ctx, "me", "test", 0, 2, []byte("first")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.UploadPart(ctx, "someone", "test", 1, 2, []byte("last")); err == nil {
+		t.Error("cross-user assembly")
+	}
+	data, err := b.UploadPart(ctx, "me", "test", 1, 2, []byte("last"))
+	if err != nil || string(data) != "firstlast" {
+		t.Fatal(err, string(data))
+	}
+}

@@ -65,5 +65,9 @@ func (s *Server) frontend(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Security-Policy", frontendCSP)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
+	if s.Cloud != nil {
+		_, _ = w.Write([]byte(strings.Replace(string(frontendHTML), `id="executeOnState">Server`, `id="executeOnState">Cloud sandbox`, 1)))
+		return
+	}
 	_, _ = w.Write(frontendHTML)
 }

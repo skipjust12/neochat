@@ -182,6 +182,9 @@ func TestWebLoopSearchesReadsAndAnswers(t *testing.T) {
 
 	vendor := &scriptedPolza{reply: func(body map[string]any) (int, []string) {
 		if body["plugins"] != nil {
+			if body["plugins"].([]any)[0].(map[string]any)["engine"] != "google" {
+				t.Error("wrong Auto search engine")
+			}
 			return 200, []string{searchHelperReply(10)}
 		}
 		if len(toolMessages(body)) == 0 {
@@ -194,7 +197,7 @@ func TestWebLoopSearchesReadsAndAnswers(t *testing.T) {
 		return 200, []string{textChunk(" The latest is GPT-6 Sol."), usageChunk}
 	}}
 	s := newWebServer(t, vendor)
-	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "какая модель опенаи последняя", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", WebSearch: "auto"}
+	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "какая модель опенаи последняя", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", SearchProvider: "google", WebSearch: "auto"}
 	events, err := collectStream(s, context.Background(), req)
 	if err != nil {
 		t.Fatal(err)
@@ -296,7 +299,7 @@ func TestWebFetchReadsLongPagesInPartsFromTheStore(t *testing.T) {
 		return 200, []string{textChunk("done"), usageChunk}
 	}}
 	s := newWebServer(t, vendor)
-	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "read it", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", WebSearch: "auto"}
+	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "read it", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", SearchProvider: "google", WebSearch: "auto"}
 	if _, err := collectStream(s, context.Background(), req); err != nil {
 		t.Fatal(err)
 	}
@@ -339,7 +342,7 @@ func TestWebLoopLimits(t *testing.T) {
 		return 200, []string{toolCallChunk([3]string{fmt.Sprintf("c%d", n), "web_search", fmt.Sprintf(`{"query":"q%d"}`, n)}), usageChunk}
 	}}
 	s := newWebServer(t, vendor)
-	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "dig", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", WebSearch: "auto"}
+	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "dig", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", SearchProvider: "google", WebSearch: "auto"}
 	events, err := collectStream(s, context.Background(), req)
 	if err != nil {
 		t.Fatal(err)
@@ -369,7 +372,7 @@ func TestWebModesShapeTheRequest(t *testing.T) {
 	s := newWebServer(t, vendor)
 	ask := func(model, mode string) (map[string]any, chatResponse) {
 		t.Helper()
-		req := chatRequest{UserID: "u1", PlanID: "pro", Message: "новости дня", RequestedMode: "manual", ManualModelID: model, providerKey: "pza_user", WebSearch: mode}
+		req := chatRequest{UserID: "u1", PlanID: "pro", Message: "новости дня", RequestedMode: "manual", ManualModelID: model, providerKey: "pza_user", SearchProvider: "google", WebSearch: mode}
 		events, err := collectStream(s, context.Background(), req)
 		if err != nil {
 			t.Fatalf("%s/%s: %v", model, mode, err)
@@ -378,7 +381,7 @@ func TestWebModesShapeTheRequest(t *testing.T) {
 		return calls[len(calls)-1], events["done"][0].(chatResponse)
 	}
 
-	if body, _ := ask("gpt-6-luna", "on"); body["tools"] == nil || !hasSystemMessage(body, webSearchInstruction) {
+	if body, _ := ask("gpt-6-luna", "on"); body["tools"] == nil || body["plugins"] == nil {
 		t.Errorf("on with a tool model: tools %v, instruction %v", body["tools"], hasSystemMessage(body, webSearchInstruction))
 	}
 	if body, _ := ask("gpt-6-luna", "auto"); body["tools"] == nil || hasSystemMessage(body, webSearchInstruction) {
@@ -398,36 +401,25 @@ func TestWebModesShapeTheRequest(t *testing.T) {
 	}
 	body, done := ask("deepseek-text", "on")
 	plugin, _ := body["plugins"].([]any)
-	if body["tools"] != nil || len(plugin) != 1 || plugin[0].(map[string]any)["search_prompt"] != "новости дня" || !hasSystemMessage(body, webPluginNote) {
+	if body["tools"] != nil || len(plugin) != 1 || plugin[0].(map[string]any)["search_prompt"] != "новости дня" || plugin[0].(map[string]any)["engine"] != "google" {
 		t.Errorf("on without tool calling: %v", body)
 	}
-	if len(done.Activity) != 1 || done.Activity[0].Query != "новости дня" || len(done.Activity[0].Results) != 1 || len(done.Sources) != 0 {
+	if len(done.Activity) != 1 || done.Activity[0].Query != "новости дня" || len(done.Activity[0].Results) != 1 {
 		t.Errorf("search-first activity = %+v, sources %+v", done.Activity, done.Sources)
 	}
 }
 
-func TestWebToolsRefusedAnswersWithoutThem(t *testing.T) {
+func TestWebToolsRefusalStopsSearch(t *testing.T) {
 	vendor := &scriptedPolza{reply: func(body map[string]any) (int, []string) {
-		if body["tools"] != nil || body["plugins"] != nil {
-			return http.StatusBadRequest, []string{`{"error":{"code":"BAD_REQUEST","message":"tools are not supported"}}`}
-		}
-		return 200, []string{textChunk("plain answer"), usageChunk}
+		return http.StatusBadRequest, []string{`{"error":{"code":"BAD_REQUEST","message":"tools are not supported"}}`}
 	}}
 	s := newWebServer(t, vendor)
 	for _, model := range []string{"gpt-6-luna", "deepseek-text"} {
-		req := chatRequest{UserID: "u1", PlanID: "pro", Message: "news?", RequestedMode: "manual", ManualModelID: model, providerKey: "pza_user", WebSearch: "on"}
-		events, err := collectStream(s, context.Background(), req)
-		if err != nil {
-			t.Fatalf("%s: a vendor refusing web access broke the chat: %v", model, err)
-		}
-		done := events["done"][0].(chatResponse)
-		if done.ResponseText != "plain answer" || len(done.Activity) != 1 || !strings.Contains(done.Activity[0].Error, "HTTP 400") || !strings.Contains(done.Activity[0].Error, "tools are not supported") {
-			t.Errorf("%s: done = %q %+v", model, done.ResponseText, done.Activity)
-		}
-		calls := vendor.calls()
-		retry := calls[len(calls)-1]
-		if retry["tools"] != nil || retry["plugins"] != nil || !hasSystemMessage(retry, webUnavailableNote) || hasSystemMessage(retry, webSearchInstruction) || hasSystemPrefix(retry, "You can search the web") {
-			t.Errorf("%s: retry = %v", model, retry)
+		before := len(vendor.calls())
+		req := chatRequest{UserID: "u1", PlanID: "pro", Message: "news?", RequestedMode: "manual", ManualModelID: model, providerKey: "pza_user", WebSearch: "on", SearchProvider: "google"}
+		_, err := collectStream(s, context.Background(), req)
+		if err == nil || !strings.Contains(err.Error(), "Google") || len(vendor.calls()) != before+1 {
+			t.Errorf("%s unexpected retry or missing error: %v", model, err)
 		}
 	}
 }
@@ -452,7 +444,7 @@ func TestWebLoopCarriesOnWhenReasoningCantComeBack(t *testing.T) {
 		return 200, []string{textChunk("answer"), usageChunk}
 	}}
 	s := newWebServer(t, vendor)
-	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "q", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", WebSearch: "auto", ReasoningEffort: "high"}
+	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "q", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", SearchProvider: "google", WebSearch: "auto", ReasoningEffort: "high"}
 	events, err := collectStream(s, context.Background(), req)
 	if err != nil {
 		t.Fatal(err)
@@ -511,7 +503,7 @@ func TestWebSearchRunsOnOwnSearcher(t *testing.T) {
 	s.Searcher = searcher
 
 	// A tool-calling model: web_search goes to the Searcher.
-	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "сколько стоит brave api", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", WebSearch: "auto"}
+	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "сколько стоит brave api", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", SearchProvider: "searxng", WebSearch: "auto"}
 	events, err := collectStream(s, context.Background(), req)
 	if err != nil {
 		t.Fatal(err)
@@ -545,19 +537,11 @@ func TestWebSearchRunsOnOwnSearcher(t *testing.T) {
 		t.Errorf("search-first query = %q", got)
 	}
 
-	// The search fails: the step says why, the model is told it has no web.
+	// Do not answer from memory after a mandatory search fails.
 	searcher.err = &websearch.Error{Message: "no search engine answered"}
-	events, err = collectStream(s, context.Background(), req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	done = events["done"][0].(chatResponse)
-	calls = vendor.calls()
-	if body := calls[len(calls)-1]; !hasSystemMessage(body, webUnavailableNote) {
-		t.Errorf("failed search-first call = %v", body)
-	}
-	if len(done.Activity) != 1 || done.Activity[0].Error != "no search engine answered" {
-		t.Errorf("failed search-first activity = %+v", done.Activity)
+	_, err = collectStream(s, context.Background(), req)
+	if err == nil || len(vendor.calls()) != len(calls) {
+		t.Fatal("unexpected fallback", err)
 	}
 }
 
@@ -623,7 +607,7 @@ func TestWebLoopFallsBackToTextWhenToolResultsAreRefused(t *testing.T) {
 		return 200, []string{textChunk("From the results: item 1."), usageChunk}
 	}}
 	s := newWebServer(t, vendor)
-	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "q", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", WebSearch: "auto"}
+	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "q", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", SearchProvider: "google", WebSearch: "auto"}
 	events, err := collectStream(s, context.Background(), req)
 	if err != nil {
 		t.Fatal(err)

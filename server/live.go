@@ -199,10 +199,19 @@ func (s *Server) handleLiveEvents(w http.ResponseWriter, r *http.Request, identi
 		return
 	}
 	flusher.Flush()
+	// End normally before the platform closes the function. The browser reconnects.
+	var renew <-chan time.Time
+	if s.RequestTimeout > 0 {
+		timer := time.NewTimer(s.RequestTimeout)
+		defer timer.Stop()
+		renew = timer.C
+	}
 	heartbeat := time.NewTicker(liveHeartbeat)
 	defer heartbeat.Stop()
 	for {
 		select {
+		case <-renew:
+			return
 		case event := <-ch:
 			if !write(event.name, event.notice) {
 				return

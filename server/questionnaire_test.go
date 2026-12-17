@@ -66,7 +66,7 @@ func TestAskUserEndsTheTurnWithAQuestionnaire(t *testing.T) {
 		}
 	}}
 	s := newWebServer(t, vendor)
-	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "сделай лендинг для кофейни", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", WebSearch: "auto"}
+	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "сделай лендинг для кофейни", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user", SearchProvider: "google", WebSearch: "auto"}
 	events, err := collectStream(s, context.Background(), req)
 	if err != nil {
 		t.Fatal(err)

@@ -296,6 +296,9 @@ func (s *Server) runStream(ctx context.Context, job *streamJob, req chatRequest,
 	defer s.streams.announceEnd(job) // once the reply is stored and the job done
 	defer job.finish()
 	defer job.cancel()
+	if s.Control != nil {
+		go s.Control.watchStop(ctx, job)
+	}
 	// The "meta" event names the chat: from then on the user's other
 	// devices can follow the reply.
 	send := func(event string, payload any) {
@@ -420,7 +423,16 @@ func (s *Server) handleStreamStop(w http.ResponseWriter, r *http.Request, identi
 		http.Error(w, "invalid request body, want {\"stream_id\": …} or {\"idempotency_key\": …}", http.StatusBadRequest)
 		return
 	}
-	if job := s.streams.stop(identity.UserID, req.StreamID, req.IdempotencyKey, time.Now()); job != nil {
+	job := s.streams.stop(identity.UserID, req.StreamID, req.IdempotencyKey, time.Now())
+	if job == nil && s.Control != nil {
+		for _, k := range stopKeys(identity.UserID, req.StreamID, req.IdempotencyKey) {
+			if err := s.Control.Redis.Set(r.Context(), k, "1", stopTombstone).Err(); err != nil {
+				http.Error(w, "could not reach the running instance", http.StatusServiceUnavailable)
+				return
+			}
+		}
+	}
+	if job != nil {
 		select {
 		case <-job.ended:
 		case <-time.After(stopWait):

@@ -79,3 +79,30 @@ func TestPostgresStore_Sessions(t *testing.T) {
 		},
 	})
 }
+
+func TestOwnerKeyRotation(t *testing.T) {
+	db := dbtest.Postgres(t)
+	ctx := context.Background()
+	a, b := NewPostgresStore(db), NewPostgresStore(db)
+	first, _ := generateToken()
+	next, _ := generateToken()
+	if err := a.RestrictOwner(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	token, session, err := a.CreateSession(ctx, first)
+	if err != nil || session.UserID != "owner" {
+		t.Fatal(err)
+	}
+	if err := b.RestrictOwner(ctx, next); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = b.ResumeSession(ctx, token); !errors.Is(err, ErrInvalidToken) {
+		t.Error("old cookie accepted")
+	}
+	if _, err = b.Authenticate(ctx, first); !errors.Is(err, ErrInvalidToken) {
+		t.Error("old bearer accepted")
+	}
+	if _, _, err = b.CreateSession(ctx, first); !errors.Is(err, ErrInvalidToken) {
+		t.Error("old key accepted")
+	}
+}

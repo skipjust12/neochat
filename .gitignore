@@ -11,3 +11,7 @@
 
 # Landing page toolchain (the built bundle in server/assets/landing is committed)
 node_modules/
+
+.vercel/
+.env.*
+!.env.example

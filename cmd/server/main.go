@@ -8,8 +8,10 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"math"
+	"net"
 	"net/http"
 	"net/netip"
 	"os"
@@ -44,8 +46,11 @@ import (
 func main() {
 	// Before anything else: the terminal's commands run as this same OS
 	// user and must not be able to read this process's keys from /proc.
-	if err := terminal.HideServerSecrets(); err != nil {
-		log.Fatal(err)
+	cloud := os.Getenv("VERCEL") == "1"
+	if !cloud {
+		if err := terminal.HideServerSecrets(); err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	// .env is optional (real deployments set env vars directly) and never
@@ -223,6 +228,11 @@ func main() {
 	summaryClient.CostOutputPerMTok = getenvFloatDefault("SUMMARIZER_COST_OUTPUT_PER_MTOK", summaryOutputRate)
 	log.Printf("summarizer: model=%s (conversation and web evidence summaries)", summarizerModelID)
 	authStore := auth.NewPostgresStore(pgDB)
+	if cloud {
+		if err := authStore.RestrictOwner(ctx, strings.TrimSpace(os.Getenv("NEOCHAT_OWNER_KEY"))); err != nil {
+			log.Fatal(err)
+		}
+	}
 	// The Manual picker follows Polza's releases (package modelcatalog):
 	// fetched now, then again when someone opens the app and the list is
 	// over ten minutes old. MODEL_CATALOG_LIVE=false keeps
@@ -307,6 +317,25 @@ func main() {
 		Sessions: authStore,
 	}
 
+	if cloud {
+		srv.RequestTimeout = 260 * time.Second
+		srv.Control = &server.CloudControl{Redis: redisClient}
+	}
+	if cloud || srv.Terminal != nil {
+		guide, err := os.ReadFile("prompts/terminal.md")
+		if err != nil || len(guide) == 0 {
+			log.Fatal("missing terminal guide")
+		}
+		srv.WorkspaceGuide = string(guide)
+	}
+	if cloud && os.Getenv("TERMINAL_ENABLED") != "false" {
+		guide, err := os.ReadFile("prompts/vercel.md")
+		bridge, secret := os.Getenv("NEOCHAT_BRIDGE"), os.Getenv("NEOCHAT_BRIDGE_SECRET")
+		if err != nil || !strings.HasPrefix(bridge, "http://127.0.0.1:") || len(secret) < 32 {
+			log.Fatal("missing sandbox bridge or guide")
+		}
+		srv.Cloud = &server.CloudTerminal{URL: bridge, Secret: secret, Guide: string(guide)}
+	}
 	addr := os.Getenv("ADDR")
 	if addr == "" {
 		addr = ":8080"
@@ -336,8 +365,18 @@ func main() {
 	// first.
 	serveErrs := make(chan error, 1)
 	go func() {
-		log.Printf("listening on %s", addr)
-		serveErrs <- srvHTTP.ListenAndServe()
+		listener, err := net.Listen("tcp", addr)
+		if err != nil {
+			serveErrs <- err
+			return
+		}
+		if cloud {
+			ready := os.NewFile(3, "ready")
+			fmt.Fprintln(ready, listener.Addr().(*net.TCPAddr).Port)
+			ready.Close()
+		}
+		log.Printf("listening on %s", listener.Addr())
+		serveErrs <- srvHTTP.Serve(listener)
 	}()
 
 	// SIGTERM is what `docker stop`/most orchestrators send before
@@ -473,7 +512,7 @@ func webSearcher(baseURL string) server.WebSearcher {
 // TERMINAL_TIMEOUT and TERMINAL_MAX_TIMEOUT are the default and longest
 // time one command may run (Go durations; default 60s and 10m).
 func terminalRunner() *terminal.Runner {
-	if os.Getenv("TERMINAL_ENABLED") == "false" {
+	if os.Getenv("VERCEL") == "1" || os.Getenv("TERMINAL_ENABLED") == "false" {
 		return nil
 	}
 	var users []string

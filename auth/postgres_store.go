@@ -13,8 +13,9 @@ import (
 // web_sessions (db/migrations/0010_web_sessions.sql). See
 // Authenticate/IssueKey and session.go.
 type PostgresStore struct {
-	db  *sql.DB
-	now func() time.Time // nil: time.Now
+	db        *sql.DB
+	ownerHash string
+	now       func() time.Time // nil: time.Now
 }
 
 // NewPostgresStore returns a Store backed by db. Callers are responsible
@@ -23,8 +24,18 @@ func NewPostgresStore(db *sql.DB) *PostgresStore {
 	return &PostgresStore{db: db}
 }
 
+// RestrictOwner also invalidates sessions from a previous deployment key
+// without deleting the user's chats or overwriting a newer key on cold starts.
+func (s *PostgresStore) RestrictOwner(ctx context.Context, key string) error {
+	if len(key) < 32 {
+		return fmt.Errorf("NEOCHAT_OWNER_KEY must have at least 32 characters")
+	}
+	s.ownerHash = hashToken(key)
+	_, err := s.db.ExecContext(ctx, "INSERT INTO api_keys(token_hash,user_id,plan_id,created_at) VALUES ($1,'owner','pro',now()) ON CONFLICT DO NOTHING", s.ownerHash)
+	return err
+}
 func (s *PostgresStore) Authenticate(ctx context.Context, token string) (Identity, error) {
-	if token == "" {
+	if token == "" || s.ownerHash != "" && hashToken(token) != s.ownerHash {
 		return Identity{}, ErrInvalidToken
 	}
 	var identity Identity
@@ -69,7 +80,7 @@ func (s *PostgresStore) clock() time.Time {
 }
 
 func (s *PostgresStore) CreateSession(ctx context.Context, apiKey string) (string, Session, error) {
-	if apiKey == "" {
+	if apiKey == "" || s.ownerHash != "" && hashToken(apiKey) != s.ownerHash {
 		return "", Session{}, ErrInvalidToken
 	}
 	keyHash := hashToken(apiKey)
@@ -125,8 +136,8 @@ func (s *PostgresStore) ResumeSession(ctx context.Context, token string) (Sessio
 	err := s.db.QueryRowContext(ctx, `
 		SELECT k.user_id, k.plan_id, ws.expires_at
 		FROM web_sessions ws JOIN api_keys k ON k.token_hash = ws.key_hash
-		WHERE ws.token_hash = $1 AND ws.expires_at > $2
-	`, hash, now).Scan(&session.UserID, &session.PlanID, &session.ExpiresAt)
+		WHERE ws.token_hash = $1 AND ws.expires_at > $2 AND ($3::text='' OR ws.key_hash=$3)
+	`, hash, now, s.ownerHash).Scan(&session.UserID, &session.PlanID, &session.ExpiresAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Session{}, ErrInvalidToken
 	}

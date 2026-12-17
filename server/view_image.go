@@ -36,7 +36,7 @@ func (r *webRun) planViewImage(call provider.ToolCall, position int) (string, fu
 	}
 	index := r.start(conversation.ToolActivity{Tool: "view_image", Command: clipRunes(args.Path, 1000)})
 	return "", func(ctx context.Context) string {
-		data, name, err := r.readImageFile(ctx, args.Path)
+		data, name, err := r.readImageFile(context.WithValue(ctx, cloudStepKey{}, index), args.Path)
 		if err == nil {
 			_, err = validateInlineImage(data)
 		}
@@ -73,6 +73,9 @@ func (r *webRun) readImageFile(ctx context.Context, path string) ([]byte, string
 			return nil, "", fmt.Errorf("image exceeds %s", sizeText(maxSentFileBytes))
 		}
 		return res.Data, fileName(res.Name, res.Path), nil
+	}
+	if r.s.Cloud != nil {
+		return r.cloudRead(ctx, path)
 	}
 	dir, err := r.s.Terminal.Dir(r.req.UserID, r.prepared.conversationID)
 	if err != nil {

@@ -25,6 +25,9 @@ import (
 // it, and applies every pending embedded migration (see migrate.go)
 // before returning -- callers never need a separate migration step.
 func Connect(ctx context.Context) (*sql.DB, error) {
+	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
+		return openPostgres(ctx, dsn)
+	}
 	user, err := requireGetenv("POSTGRES_USER")
 	if err != nil {
 		return nil, err
@@ -50,13 +53,20 @@ func Connect(ctx context.Context) (*sql.DB, error) {
 	// for any non-local database.
 	sslmode := getenvDefault("POSTGRES_SSLMODE", "disable")
 
-	pgDB, err := sql.Open("pgx", postgresDSN(user, password, host, port, dbname, sslmode))
+	return openPostgres(ctx, postgresDSN(user, password, host, port, dbname, sslmode))
+}
+func openPostgres(ctx context.Context, dsn string) (*sql.DB, error) {
+	pgDB, err := sql.Open("pgx", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("db: open postgres: %w", err)
 	}
 	// Kept comfortably under docker-compose.yml's postgres max_connections=20
 	// -- this is the only process talking to it on a dev box.
 	pgDB.SetMaxOpenConns(10)
+	if os.Getenv("VERCEL") == "1" {
+		pgDB.SetMaxOpenConns(4)
+		pgDB.SetConnMaxIdleTime(time.Minute)
+	}
 
 	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -78,6 +88,23 @@ func Connect(ctx context.Context) (*sql.DB, error) {
 // docker-compose published address) and confirms it's reachable with a
 // PING before returning.
 func ConnectRedis(ctx context.Context) (*redis.Client, error) {
+	// Managed Redis disallows CONFIG. Use its TLS endpoint and configure
+	// persistence and no eviction in the provider dashboard.
+	if raw := os.Getenv("REDIS_URL"); raw != "" {
+		opts, err := redis.ParseURL(raw)
+		if err != nil || opts.TLSConfig == nil && os.Getenv("VERCEL") == "1" {
+			return nil, fmt.Errorf("db: use a valid rediss:// URL on Vercel")
+		}
+		opts.PoolSize = 4
+		client := redis.NewClient(opts)
+		ping, cancel := context.WithTimeout(ctx, 6*time.Second)
+		defer cancel()
+		if err := client.Ping(ping).Err(); err != nil {
+			client.Close()
+			return nil, fmt.Errorf("db: ping managed Redis: %w", err)
+		}
+		return client, nil
+	}
 	password, err := requireGetenv("REDIS_PASSWORD")
 	if err != nil {
 		return nil, err

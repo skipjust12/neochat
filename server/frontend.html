@@ -263,7 +263,7 @@
                 <button class="attach-row" id="webSearchRow" role="menuitem" aria-label="Web search">
                   <span class="row-symbol"><svg class="lucide lucide-globe" data-lucide-icon="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></svg></span>
                   <span class="row-copy row-copy-tight"><strong>Web search</strong></span>
-                  <span class="row-state" id="webSearchState">Auto</span>
+                  <span class="row-state" id="webSearchState">Off</span>
                   <svg class="row-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
                 </button>
                 <button class="attach-row" id="thinkingRow" role="menuitem" aria-label="Extended Thinking">
@@ -567,11 +567,14 @@
             <label class="label soft" for="searchProvider">Search provider</label>
             <span class="val">
               <select class="mini-select" id="searchProvider">
-                <option value="perplexity">Perplexity</option>
-                <option value="polza">Polza built-in</option>
+                <option value="" disabled>Choose an engine</option>
+                <option value="google">Polza · Google</option>
+                <option value="sonar-pro">Perplexity Sonar Pro</option>
+                <option value="sonar">Perplexity Sonar</option>
               </select>
             </span>
           </div>
+          <p class="set-note">All engines use your Polza key. Search stays off until you choose one. Auto decides when to search. If the selected engine fails, NeoChat reports the error and never switches engines.</p>
         </div>
       </section>
 
@@ -1878,6 +1881,7 @@
     // Server: the model's terminal is this server's. Computer: the user's
     // own, through the NeoChat desktop app, which has to be running.
     const executeOnState=document.getElementById('executeOnState');
+    const serverLabel=executeOnState.textContent.trim();executeOnState.dataset.serverLabel=serverLabel;
     const approvalState=document.getElementById('approvalState');
     function pulseState(element){element.classList.remove('row-state');void element.offsetWidth;element.classList.add('row-state')}
     async function checkComputer(){
@@ -1893,7 +1897,7 @@
     }
     document.getElementById('executeOnRow').addEventListener('click',function(){
       pulseState(executeOnState);
-      executeOnState.textContent=executeOnState.textContent.trim()==='Computer'?'Server':'Computer';
+      executeOnState.textContent=executeOnState.textContent.trim()==='Computer'?serverLabel:'Computer';
       if(executeOnState.textContent==='Computer')checkComputer();
       document.dispatchEvent(new CustomEvent('preferences:save'));
     });
@@ -1928,6 +1932,12 @@
     }
 
     function readyToSend(request){
+      if((request.search_mode||request.web_search!=='off')&&!request.search_provider){
+        window.openSettings('general');
+        document.getElementById('searchProvider').focus();
+        toast('Choose your search provider in General before searching.');
+        return false;
+      }
       if(!request.manual_model_id){toast('Pick a model in Manual mode first.');return false}
       if(isImageModel(request.manual_model_id)||isVideoModel(request.manual_model_id)){
         if(!imageKey()){
@@ -2564,7 +2574,7 @@
       const step=running.length?running[running.length-1]:null;
       if(!step)return 'orbit';
       if(step.approval==='pending')return 'nod';
-      if(step.tool==='run_script'&&step.phase==='writing')return 'brackets';
+      if(step.phase==='allocating'||(step.tool==='run_script'&&step.phase==='writing'))return 'brackets';
       if(step.tool==='run_command'||step.tool==='run_script')return 'swap';
       if(step.tool==='send_file'||step.tool==='show_image')return 'bubbles';
       if(step.tool==='web_search'||step.tool==='view_image')return 'reveal';
@@ -2622,6 +2632,7 @@
     }
     // What a running terminal step is doing, for the block's label.
     function terminalLiveLabel(step){
+      if(step.phase==='allocating')return 'Allocating cloud sandbox';
       if(step.tool==='subagent')return 'Consulting a subagent';
       if(step.approval==='pending')return 'Waiting for your approval';
       if(step.tool==='view_image')return 'Inspecting an image';
@@ -2664,13 +2675,16 @@
       }
       return 'Ran a command';
     }
+    function searchEngineName(step){
+      return {'google':'Polza · Google','sonar-pro':'Sonar Pro','sonar':'Sonar'}[step.search_provider]||'';
+    }
     function webStepLabel(step){
       if(isTerminalStep(step))return terminalLiveLabel(step);
       if(step.tool==='web_fetch'){
         const host=hostOf(safeURL(step.url));
         return host?'Reading '+host:'Reading a page';
       }
-      return 'Searching the web';
+      return searchEngineName(step)?'Searching with '+searchEngineName(step):'Searching the web';
     }
     function webLink(link){
       const href=safeURL(link&&link.url);
@@ -2766,12 +2780,13 @@
       head.className='web-step-head';
       const text=document.createElement('span');
       text.className='web-step-text';
-      if(webStepFailed(step))text.textContent='Couldn’t search the web';
+      const engine=searchEngineName(step);
+      if(webStepFailed(step))text.textContent=engine?engine+' search failed':'Couldn’t search the web';
       else if(step.pending){
         text.textContent=step.query?'Searching “'+step.query+'”':'Searching the web';
         text.classList.add('thinking-label');
         text.dataset.text=text.textContent;
-      }else text.textContent=step.query?'“'+step.query+'”':'Web search';
+      }else text.textContent=(engine?engine+' · ':'')+(step.query?'“'+step.query+'”':'Web search');
       head.append(stepIcon('search'),text);
       if(!step.pending&&!step.error){
         const note=document.createElement('span');
@@ -3007,7 +3022,7 @@
         const card=document.createElement('div');
         card.className='approval-card';
         card.dataset.id=step.approval_id;
-        const where=step.where==='computer'?'on your computer':'on the server';
+        const where=step.where==='computer'?'on your computer':serverLabel==='Cloud sandbox'?'in the cloud sandbox':'on the server';
         const what={run_command:'Run this command',run_script:'Run this '+(step.language||'')+' script',write_file:(step.purpose==='append'?'Add to ':'Write ')+(step.title||'a file'),mcp:'Use '+(step.title||'an MCP tool')}[step.tool]||'Allow this action';
         card.innerHTML='<div class="approval-head"><span class="approval-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span><span class="approval-copy"><strong></strong><small></small></span></div>';
         card.querySelector('strong').textContent=what+'?';
@@ -6809,9 +6824,17 @@
         if(item.image)file=await prepareImage(file);
         if(item.removed)return;
         if(file.size>sizeLimit(item.video))throw new Error('file is larger than '+(item.video?'50':'20')+' MB');
-        const form=new FormData();
-        form.append('file',file,file.name);
-        const response=await fetch('/files',{method:'POST',credentials:'same-origin',headers:{'X-NeoChat-Request':'1'},body:form,signal:item.controller.signal});
+        const slice=3*1024*1024;
+        const total=Math.max(1,Math.ceil(file.size/slice));
+        const id=total>1?crypto.randomUUID():'';
+        let response;
+        for(let part=0;part<total;part++){
+          const form=new FormData();
+          form.append('file',total===1?file:file.slice(part*slice,(part+1)*slice),file.name);
+          const url=total===1?'/files':'/files?upload='+id+'&part='+part+'&total='+total;
+          response=await fetch(url,{method:'POST',credentials:'same-origin',headers:{'X-NeoChat-Request':'1'},body:form,signal:item.controller.signal});
+          if(!response.ok)break;
+        }
         if(response.status===401&&window.NeoChatAuth)window.NeoChatAuth.expired();
         const raw=await response.text();
         if(!response.ok)throw new Error(raw.trim()||'upload failed (HTTP '+response.status+')');
@@ -6950,9 +6973,13 @@
 
     /* ---------- web search toggle ---------- */
     const states=['Auto','On','Off'];
-    let stateIndex=0;
     webSearchRow.addEventListener('click',function(){
-      stateIndex=(stateIndex+1)%states.length;
+      if(!document.getElementById('searchProvider').value){
+        window.openSettings('general');
+        document.getElementById('searchProvider').focus();
+        return;
+      }
+      const stateIndex=(states.indexOf(webSearchState.textContent.trim())+1)%states.length;
       webSearchState.classList.remove('row-state');void webSearchState.offsetWidth;webSearchState.classList.add('row-state');
       webSearchState.textContent=states[stateIndex];
     });
@@ -7007,8 +7034,9 @@
         webSearch:webSearchState.textContent.trim(),
         flexRouting:flexRouting.checked,
         searchProvider:searchProvider.value,
+        searchProviderChosen:Boolean(searchProvider.value),
         extendedThinking:document.getElementById('thinkingState').textContent.trim()!=='Off',
-        executeOn:document.getElementById('executeOnState').textContent.trim(),
+        executeOn:document.getElementById('executeOnState').textContent.trim()==='Computer'?'Computer':'Server',
         approval:document.getElementById('approvalState').textContent.trim()==='Allow all'?'allow':'ask',
         balanceUnit:'polza_rub',
         balanceWarnAt:thresholdValue('balanceWarnAt'),
@@ -7041,7 +7069,8 @@
     function applyPreferencesNow(preferences){
     applyResponseFont(preferences.responseFont);
     flexRouting.checked=preferences.flexRouting===true;
-    searchProvider.value=preferences.searchProvider==='polza'?'polza':'perplexity';
+    // Earlier clients saved a default even if the user never picked an engine.
+    searchProvider.value=preferences.searchProviderChosen===true&&['google','sonar-pro','sonar'].includes(preferences.searchProvider)?preferences.searchProvider:'';
     if(typeof preferences.displayName==='string'){
       displayName.value=preferences.displayName;
       displayName.dispatchEvent(new Event('input'));
@@ -7082,10 +7111,9 @@
       else if(Number.isFinite(preferences[id]))document.getElementById(id).value=String(preferences[id]);
     });
     document.dispatchEvent(new CustomEvent('balance:thresholds'));
-    if(['Auto','On','Off'].includes(preferences.webSearch)){
-      while(webSearchState.textContent.trim()!==preferences.webSearch)webSearchRow.click();
-    }
-    if(preferences.executeOn==='Server'||preferences.executeOn==='Computer')document.getElementById('executeOnState').textContent=preferences.executeOn;
+    webSearchState.textContent=searchProvider.value&&['Auto','On','Off'].includes(preferences.webSearch)?preferences.webSearch:'Off';
+    searchProvider.dataset.selected=searchProvider.value;
+    if(preferences.executeOn==='Server'||preferences.executeOn==='Computer')document.getElementById('executeOnState').textContent=preferences.executeOn==='Computer'?'Computer':document.getElementById('executeOnState').dataset.serverLabel||'Server';
     if(preferences.approval==='ask'||preferences.approval==='allow')document.getElementById('approvalState').textContent=preferences.approval==='allow'?'Allow all':'Ask for approval';
     if(typeof preferences.extendedThinking==='boolean'){
       const thinkingRow=document.getElementById('thinkingRow');
@@ -7110,7 +7138,11 @@
     reasoningRange.addEventListener('effort:change',savePreferences);
     webSearchRow.addEventListener('click',savePreferences);
     flexRouting.addEventListener('change',savePreferences);
-    searchProvider.addEventListener('change',savePreferences);
+    searchProvider.addEventListener('change',function(){
+      if(!searchProvider.dataset.selected&&searchProvider.value)webSearchState.textContent='Auto';
+      searchProvider.dataset.selected=searchProvider.value;
+      savePreferences();
+    });
     document.getElementById('thinkingRow').addEventListener('click',savePreferences);
     document.addEventListener('preferences:save',savePreferences);
     ['balanceWarnAt','balanceLowAt'].forEach(function(id){

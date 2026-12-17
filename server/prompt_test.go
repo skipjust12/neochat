@@ -7,7 +7,11 @@ import (
 	"testing"
 )
 
-func TestStylesKeepLinuxToolsWithoutWindowsOrMCPGuidance(t *testing.T) {
+func TestWorkspaceInstructionsAreSeparate(t *testing.T) {
+	guide, err := os.ReadFile("../prompts/terminal.md")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for name, prompt := range LoadSystemPrompts("../prompts") {
 		for _, removed := range []string{"windows", "powershell", "mcp"} {
 			if strings.Contains(strings.ToLower(prompt), removed) {
@@ -15,7 +19,7 @@ func TestStylesKeepLinuxToolsWithoutWindowsOrMCPGuidance(t *testing.T) {
 			}
 		}
 		for _, retained := range []string{"bash", "Python", "run_command", "run_script", "timeout_seconds", "send_file", "show_image", "non-zero exit code", "working directory", "read_file", "write_file", "list_dir"} {
-			if !strings.Contains(prompt, retained) {
+			if strings.Contains(prompt, retained) || !strings.Contains(string(guide), retained) {
 				t.Errorf("%s lost %s guidance", name, retained)
 			}
 		}

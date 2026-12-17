@@ -134,14 +134,15 @@ type QuestionOption struct {
 // server's terminal ("run_command", with the command; "run_script", with
 // the script's language, purpose and code), with what came out.
 type ToolActivity struct {
-	Tool    string    `json:"tool"`
-	Query   string    `json:"query,omitempty"`
-	URL     string    `json:"url,omitempty"`
-	Title   string    `json:"title,omitempty"`
-	Results []WebLink `json:"results,omitempty"`
-	Excerpt string    `json:"excerpt,omitempty"`
-	Chars   int       `json:"chars,omitempty"`
-	Error   string    `json:"error,omitempty"`
+	SearchProvider string    `json:"search_provider,omitempty"`
+	Tool           string    `json:"tool"`
+	Query          string    `json:"query,omitempty"`
+	URL            string    `json:"url,omitempty"`
+	Title          string    `json:"title,omitempty"`
+	Results        []WebLink `json:"results,omitempty"`
+	Excerpt        string    `json:"excerpt,omitempty"`
+	Chars          int       `json:"chars,omitempty"`
+	Error          string    `json:"error,omitempty"`
 
 	// Terminal steps. Command is the command or the script's code,
 	// Language "python" or "bash" (scripts), Purpose what the script is

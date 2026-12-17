@@ -49,6 +49,7 @@ func TestSonarSearchMergesSingletonsAndKeepsSearching(t *testing.T) {
 	}))
 	defer upstream.Close()
 	r := newBatchRun(t)
+	r.req.SearchProvider = "sonar-pro"
 	r.req.providerKey = "user-polza-key"
 	r.prepared.plan = r.s.Plans["pro"]
 	client := provider.NewPolzaClient("")
@@ -129,6 +130,7 @@ func TestSonarSearchRefusalIsNotRetriedOrReplaced(t *testing.T) {
 	}))
 	defer upstream.Close()
 	r := newBatchRun(t)
+	r.req.SearchProvider = "sonar-pro"
 	r.req.providerKey = "key"
 	r.prepared.plan = r.s.Plans["pro"]
 	client := provider.NewPolzaClient("")
@@ -144,7 +146,7 @@ func TestSonarSearchRefusalIsNotRetriedOrReplaced(t *testing.T) {
 }
 
 func TestSearchProviderSelectionAndForcedSearch(t *testing.T) {
-	for _, engine := range []string{"perplexity", "polza"} {
+	for _, engine := range []string{"sonar-pro", "google", "sonar"} {
 		for _, available := range []bool{true, false} {
 			t.Run(fmt.Sprintf("%s/available=%t", engine, available), func(t *testing.T) {
 				r := newBatchRun(t)
@@ -164,8 +166,8 @@ func TestSearchProviderSelectionAndForcedSearch(t *testing.T) {
 				generate := func(ctx context.Context, messages []provider.Message) (provider.GenerateResult, error) {
 					calls++
 					plugin, gotPlugin := provider.WebPluginFromContext(ctx)
-					if engine == "polza" {
-						if !gotPlugin || plugin.MaxResults == 0 || !plugin.Required {
+					if polzaEngine(engine) {
+						if !gotPlugin || plugin.Engine != engine || plugin.MaxResults == 0 || !plugin.Required {
 							t.Error("did not force Polza's built-in search")
 						}
 						if available {
@@ -188,13 +190,26 @@ func TestSearchProviderSelectionAndForcedSearch(t *testing.T) {
 				if !available && (err == nil || answer.Text != "" || len(answer.Activity) != 1 || answer.Activity[0].Error == "") {
 					t.Fatalf("accepted an unsearched answer: %+v %v", answer, err)
 				}
-				if engine == "polza" && (calls != 1 || len(search.Requests) != 0) {
+				if sonarEngine(engine) && (len(search.Requests) != 1 || search.Requests[0].APIModelID != "perplexity/"+engine) {
+					t.Fatal("wrong Sonar route", search.Requests)
+				}
+				if polzaEngine(engine) && (calls != 1 || len(search.Requests) != 0) {
 					t.Fatal("used the alternate search provider or retried an unsearched answer")
 				}
-				if engine == "perplexity" && !available && calls != 0 {
+				if sonarEngine(engine) && !available && calls != 0 {
 					t.Fatal("generated an answer after a mandatory search failed")
 				}
 			})
+		}
+	}
+}
+
+func TestMissingEngineDoesNotPickAnother(t *testing.T) {
+	s := &Server{}
+	for _, id := range []string{"", "polza", "native", "sonar", "sonar-pro", "unsupported"} {
+		req := chatRequest{SearchProvider: id, WebSearch: "auto"}
+		if err := s.validateRequest(req); err == nil {
+			t.Errorf("accepted missing or unavailable engine %q", id)
 		}
 	}
 }

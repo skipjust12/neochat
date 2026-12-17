@@ -31,7 +31,7 @@ func batchTool(id, name string, args any) provider.ToolCall {
 func newBatchRun(t *testing.T) *webRun {
 	t.Helper()
 	s, _ := newTestServer(t, nil)
-	return &webRun{s: s, req: chatRequest{UserID: "u1", Message: "important evidence", WebSearch: "auto"}, prepared: preparedRequest{conversationID: "c1"}, round: 1}
+	return &webRun{s: s, req: chatRequest{UserID: "u1", Message: "important evidence", SearchProvider: "searxng", WebSearch: "auto"}, prepared: preparedRequest{conversationID: "c1"}, round: 1}
 }
 
 func TestWebBatchSearchParallelDedupAndSharedQueue(t *testing.T) {
@@ -218,6 +218,8 @@ func TestSearchModePersistsAndRegenerates(t *testing.T) {
 	}}
 	s := newWebServer(t, vendor)
 	req := inlineImageRequest()
+	s.SonarSearch = &provider.FakeClient{Responses: []provider.GenerateResult{{Text: "evidence"}, {Text: "evidence"}}}
+	req.SearchProvider = "sonar-pro"
 	req.SearchMode = true
 	req.WebSearch = "off"
 	events, err := collectStream(s, context.Background(), req)
@@ -230,7 +232,7 @@ func TestSearchModePersistsAndRegenerates(t *testing.T) {
 		t.Fatal("Search mode was not stored", err)
 	}
 	headers := map[string]string{providerKeyHeader: "test-key"}
-	regenerated := doneEvent(t, sendStream(t, s.Mux(), "/chat/regenerate/stream", strings.TrimPrefix(authHeader(t, s, "u1", "pro"), "Bearer "), headers, map[string]any{"conversation_id": done.ConversationID, "message_id": history[1].ID, "requested_mode": "manual", "manual_model_id": "gpt-6-luna", "web_search": "off"}))
+	regenerated := doneEvent(t, sendStream(t, s.Mux(), "/chat/regenerate/stream", strings.TrimPrefix(authHeader(t, s, "u1", "pro"), "Bearer "), headers, map[string]any{"conversation_id": done.ConversationID, "message_id": history[1].ID, "requested_mode": "manual", "manual_model_id": "gpt-6-luna", "web_search": "off", "search_provider": "sonar-pro"}))
 	if regenerated.ResponseText != "Researched answer." {
 		t.Fatal(regenerated.ResponseText)
 	}

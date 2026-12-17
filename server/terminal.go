@@ -160,7 +160,7 @@ func cleanPurpose(about string) string {
 // the call is complete (claimWriting); one that never completes is dropped
 // (dropWriting).
 func (r *webRun) onToolProgress(p provider.ToolCallProgress) {
-	if p.Name != "run_script" || !r.terminalAllowed() {
+	if p.Name != "run_script" || !r.workspaceReady() {
 		return
 	}
 	about := partialAbout(p.Arguments)
@@ -298,6 +298,9 @@ func (r *webRun) planTerminalTool(call provider.ToolCall, position int) (string,
 		}
 		return message, nil
 	}
+	if r.s.Cloud != nil && !r.onComputer() {
+		step.Phase = "checking"
+	}
 	var index int
 	if writing >= 0 {
 		index = writing
@@ -315,7 +318,7 @@ func (r *webRun) planTerminalTool(call provider.ToolCall, position int) (string,
 			r.finish(index, func(a *conversation.ToolActivity) { a.Phase, a.Error = "", "denied" })
 			return deniedResult
 		}
-		res, err := r.runCommand(ctx, call.Name, args, timeout)
+		res, err := r.runCommand(context.WithValue(ctx, cloudStepKey{}, index), call.Name, args, timeout)
 		r.finish(index, func(a *conversation.ToolActivity) {
 			a.Phase = ""
 			code := res.ExitCode
@@ -477,7 +480,7 @@ func (r *webRun) planSendFile(call provider.ToolCall) (string, func(context.Cont
 	}
 	index := r.start(conversation.ToolActivity{Tool: "send_file", Command: clipRunes(strings.TrimSpace(args.Path), 1000)})
 	return "", func(ctx context.Context) string {
-		file, err := r.sendFile(ctx, args.Path, args.Name)
+		file, err := r.sendFile(context.WithValue(ctx, cloudStepKey{}, index), args.Path, args.Name)
 		r.finish(index, func(a *conversation.ToolActivity) {
 			if err != nil {
 				a.Error = err.Error()
@@ -501,6 +504,13 @@ func (r *webRun) sendFile(ctx context.Context, path, name string) (conversation.
 func (r *webRun) sendTerminalFile(ctx context.Context, path, name string, imageOnly bool) (conversation.Attachment, error) {
 	if r.onComputer() {
 		return r.sendComputerFile(ctx, path, name, imageOnly)
+	}
+	if r.s.Cloud != nil {
+		data, filename, err := r.cloudRead(ctx, path)
+		if err != nil {
+			return conversation.Attachment{}, err
+		}
+		return r.storeSentFile(ctx, path, fileName(name, filename), data, imageOnly)
 	}
 	dir, err := r.s.Terminal.Dir(r.req.UserID, r.prepared.conversationID)
 	if err != nil {

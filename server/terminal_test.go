@@ -260,26 +260,17 @@ func TestNoTerminalNoteOnlyWhenThePromptDescribesTheTerminal(t *testing.T) {
 	}
 }
 
-// The terminal section is part of the core prompt every persona shares.
-func TestPersonaPromptsDescribeTheTerminal(t *testing.T) {
-	prompts := LoadSystemPrompts("../prompts")
-	var core string
-	for _, name := range SystemPromptNames {
-		text := prompts[name]
-		at := strings.Index(text, "## The terminal")
-		if at < 0 {
-			t.Fatalf("%s has no terminal section", name)
-		}
-		section := text[at:]
-		if core == "" {
-			core = section
-		} else if section != core {
-			t.Fatalf("%s's terminal section differs from the others", name)
-		}
-		if !promptDescribesTerminal([]provider.Message{{Role: "system", Content: text}}) {
-			t.Fatalf("%s isn't recognised as describing the terminal", name)
+func TestTerminalGuideIsLoadedOnDemand(t *testing.T) {
+	for name, text := range LoadSystemPrompts("../prompts") {
+		if promptDescribesTerminal([]provider.Message{{Role: "system", Content: text}}) {
+			t.Errorf("%s exposes terminal instructions", name)
 		}
 	}
+	data, err := os.ReadFile("../prompts/terminal.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	core := string(data)
 	for _, want := range []string{"run_script", "send_file", "sandbox:", "Writing a script for", "Never claim you ran something", "ask first"} {
 		if !strings.Contains(core, want) {
 			t.Errorf("terminal section lacks %q", want)

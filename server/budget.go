@@ -163,8 +163,16 @@ func (c auxiliaryClient) Generate(ctx context.Context, modelID string, messages 
 }
 
 func (s *Server) validateRequest(req chatRequest) error {
+	if req.SearchMode || req.WebSearch == webSearchOn || req.WebSearch == webSearchAuto {
+		if req.SearchProvider == "" {
+			return userErrorf("Choose a search provider in Settings → General, or turn web search off.")
+		}
+		if sonarEngine(req.SearchProvider) && s.SonarSearch == nil {
+			return userErrorf("%s is unavailable. No other search engine was used.", engineLabel(req.SearchProvider))
+		}
+	}
 	if req.SearchMode && req.RequestedMode == "manual" {
-		if model, ok := s.requestRouter(req).Catalog.FindModel(req.ManualModelID); ok && (model.Kind != "" || (!model.ToolCalling && req.SearchProvider != "polza")) {
+		if model, ok := s.requestRouter(req).Catalog.FindModel(req.ManualModelID); ok && (model.Kind != "" || (!model.ToolCalling && !polzaEngine(req.SearchProvider))) {
 			return userErrorf("Search mode needs a chat model with web tools. Choose a model that supports tools.")
 		}
 	}
@@ -206,8 +214,8 @@ func (s *Server) validateRequest(req chatRequest) error {
 		}
 		seen[id] = true
 	}
-	if req.SearchProvider != "" && req.SearchProvider != "perplexity" && req.SearchProvider != "polza" {
-		return fmt.Errorf("%w: search_provider must be perplexity or polza", errInvalidRequest)
+	if req.SearchProvider != "" && !sonarEngine(req.SearchProvider) && !polzaEngine(req.SearchProvider) && !(req.SearchProvider == "searxng" && s.Searcher != nil) {
+		return fmt.Errorf("%w: search_provider must be google, sonar-pro or sonar", errInvalidRequest)
 	}
 	if !validWebSearchMode(req.WebSearch) {
 		return fmt.Errorf("%w: web_search must be auto, on or off", errInvalidRequest)

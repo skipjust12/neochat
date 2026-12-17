@@ -9,6 +9,8 @@ import (
 	"log"
 	"mime"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -43,6 +45,10 @@ const (
 	uploadReadTimeout         = 6 * time.Minute
 )
 
+const uploadSlice = 3 << 20
+
+var uploadIDPattern = regexp.MustCompile("^[a-f0-9-]{36}$")
+
 type uploadResponse struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -61,7 +67,12 @@ func (s *Server) handleFileUpload(w http.ResponseWriter, r *http.Request, identi
 	// The server-wide ReadTimeout (30s) is sized for chat requests; a 50 MB
 	// video on a slow connection needs longer.
 	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(uploadReadTimeout))
-	r.Body = http.MaxBytesReader(w, r.Body, maxUploadRequestBytes)
+	limit := int64(maxUploadRequestBytes)
+	id := r.URL.Query().Get("upload")
+	if id != "" {
+		limit = uploadSlice + (64 << 10)
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 
 	name, data, err := readUploadedFile(r)
 	if err != nil {
@@ -72,6 +83,24 @@ func (s *Server) handleFileUpload(w http.ResponseWriter, r *http.Request, identi
 		}
 		http.Error(w, "send the file as multipart/form-data in a field named \"file\"", http.StatusBadRequest)
 		return
+	}
+	if id != "" {
+		store, ok := s.Attachments.(*attachment.PostgresStore)
+		part, e1 := strconv.Atoi(r.URL.Query().Get("part"))
+		total, e2 := strconv.Atoi(r.URL.Query().Get("total"))
+		if !ok || !uploadIDPattern.MatchString(id) || e1 != nil || e2 != nil || total < 2 || total > (attachment.MaxUploadBytes+uploadSlice-1)/uploadSlice || part < 0 || part >= total || len(data) > uploadSlice || part < total-1 && len(data) != uploadSlice {
+			http.Error(w, "invalid upload part", http.StatusBadRequest)
+			return
+		}
+		data, err = store.UploadPart(r.Context(), identity.UserID, id, part, total, data)
+		if err != nil {
+			http.Error(w, "upload incomplete, please attach the file again", http.StatusConflict)
+			return
+		}
+		if part < total-1 {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 	}
 	name = attachment.SanitizeName(name)
 	kind, mimeType, err := attachment.Classify(name, data)

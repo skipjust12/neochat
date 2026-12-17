@@ -135,3 +135,15 @@ test('whole-response replacement preserves final text and cancellation stops pai
   assert.ok(h.frames.at(-1).length<text.length);h.drain();await done;assert.equal(h.stream.visibleText(),text);
   const stop=smoothStreamHarness();stop.stream.append(text);stop.advance(24);stop.stream.cancel();const count=stop.frames.length;stop.advance(10000);assert.equal(stop.frames.length,count);
 });
+test('sandbox allocation uses the existing script dots and its own live label',async()=>{
+  const context=vm.createContext({})
+  vm.runInContext(section('    function stateDotsKind(', '    function setThinkingState('),context)
+  vm.runInContext(section('    function terminalLiveLabel(', '    function terminalDoneLabel('),context)
+  const step={tool:'run_command',phase:'allocating',pending:true}
+  assert.equal(context.terminalLiveLabel(step),'Allocating cloud sandbox')
+  assert.equal(context.stateDotsKind([step]),context.stateDotsKind([{tool:'run_script',phase:'writing'}]))
+  assert.equal(context.stateDotsKind([step]),'brackets')
+  const h=harness([activity('run_command','allocating'),activity('run_command','running'),['done',{}]])
+  await h.run()
+  assert.deepEqual(h.delivered.map(e=>e.at),[0,1200,2400])
+})

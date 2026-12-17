@@ -12,6 +12,13 @@ import (
 // Less than idempotency's 15-minute lease, leaving time for bounded cleanup.
 const requestTimeout = 12 * time.Minute
 
+func (s *Server) chatTimeout() time.Duration {
+	if s.RequestTimeout > 0 {
+		return s.RequestTimeout
+	}
+	return requestTimeout
+}
+
 // acquireRequest permits one active chat per user across server instances.
 // Client idempotency keys use a different namespace in the same store.
 func (s *Server) acquireRequest(ctx context.Context, req chatRequest) (func(), error) {

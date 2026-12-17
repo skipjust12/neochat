@@ -99,3 +99,31 @@ func (s *PostgresStore) Sweep(ctx context.Context, cutoff time.Time) (int64, err
 	n2, _ := orphans.RowsAffected()
 	return n1 + n2, nil
 }
+
+// UploadPart stages browser slices across function instances. Only the last
+// slice reassembles the file, which still passes normal validation and quotas.
+func (s *PostgresStore) UploadPart(ctx context.Context, user, id string, part, total int, data []byte) ([]byte, error) {
+	if _, err := s.db.ExecContext(ctx, "DELETE FROM upload_parts WHERE created_at < now() - interval '1 hour'"); err != nil {
+		return nil, err
+	}
+	if part < total-1 {
+		_, err := s.db.ExecContext(ctx, `INSERT INTO upload_parts(user_id,upload_id,part,data) VALUES($1,$2,$3,$4)
+ ON CONFLICT(user_id,upload_id,part) DO UPDATE SET data=excluded.data`, user, id, part, data)
+		return nil, err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	var prefix []byte
+	err = tx.QueryRowContext(ctx, `WITH parts AS (DELETE FROM upload_parts WHERE user_id=$1 AND upload_id=$2 AND part<$3 RETURNING part,data)
+ SELECT string_agg(data,''::bytea ORDER BY part) FROM parts HAVING count(*)=$3`, user, id, part).Scan(&prefix)
+	if err != nil {
+		return nil, err
+	}
+	if len(prefix)+len(data) > MaxUploadBytes {
+		return nil, ErrTooLarge
+	}
+	return append(prefix, data...), tx.Commit()
+}

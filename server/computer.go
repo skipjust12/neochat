@@ -37,6 +37,11 @@ func (r *webRun) resolveTarget() {
 		}
 		return
 	}
+	if r.s.Cloud != nil {
+		r.target = executeOnServer
+		r.sandboxName = r.cloudName()
+		return
+	}
 	if r.s.Terminal != nil && r.s.Terminal.Allowed(r.req.UserID) {
 		r.target = executeOnServer
 	}
@@ -79,6 +84,9 @@ func (r *webRun) terminalNote() string {
 		b.WriteString(approval)
 		return b.String()
 	}
+	if r.s.Cloud != nil {
+		return r.s.Cloud.Guide + " " + approval
+	}
 	dir, err := r.s.Terminal.Dir(r.req.UserID, r.prepared.conversationID)
 	if err != nil {
 		dir = "unavailable: " + err.Error()
@@ -93,6 +101,10 @@ func (r *webRun) terminalNote() string {
 func (r *webRun) terminalTools() []provider.FunctionTool {
 	if !r.onComputer() {
 		tools := append([]provider.FunctionTool(nil), terminalFunctionTools...)
+		if r.s.Cloud != nil {
+			tools[0].Description = "Run one non-interactive bash command in the chat's Vercel Sandbox. Returns combined output and exit status."
+			tools[1].Description = "Execute a Python 3 or bash script in the same Vercel Sandbox. Write about first. Print the results you need."
+		}
 		if modelAccepts(r.model, "image") {
 			tools = append(tools, viewImageTool)
 		}
@@ -206,6 +218,9 @@ func (r *webRun) runCommand(ctx context.Context, name string, args terminalArgs,
 		}
 		return out, err
 	}
+	if r.s.Cloud != nil {
+		return r.cloudRun(ctx, args, timeout)
+	}
 	runner := r.s.Terminal
 	dir, err := runner.Dir(r.req.UserID, r.prepared.conversationID)
 	if err != nil {
@@ -254,14 +269,21 @@ func (r *webRun) approve(ctx context.Context, index int) bool {
 	hub := r.s.approvals()
 	id, answer := hub.open(r.req.UserID)
 	defer hub.close(id)
-	r.update(index, func(a *conversation.ToolActivity) {
-		a.Approval, a.ApprovalID = "pending", id
-	})
+	show := func() {
+		r.update(index, func(a *conversation.ToolActivity) {
+			a.Approval, a.ApprovalID = "pending", id
+		})
+	}
 	allowed := false
-	select {
-	case allowed = <-answer:
-	case <-ctx.Done():
-	case <-time.After(approvalTimeout):
+	if r.s.Control != nil {
+		allowed = r.s.Control.wait(ctx, r.req.UserID, id, show)
+	} else {
+		show()
+		select {
+		case allowed = <-answer:
+		case <-ctx.Done():
+		case <-time.After(approvalTimeout):
+		}
 	}
 	r.update(index, func(a *conversation.ToolActivity) {
 		a.ApprovalID = ""

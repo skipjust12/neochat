@@ -69,7 +69,7 @@ func (r *webRun) planShowImage(call provider.ToolCall, position int) (string, fu
 	caption := clipRunes(strings.Join(strings.Fields(args.Caption), " "), 500)
 	index := r.start(conversation.ToolActivity{Tool: "show_image", Command: clipRunes(strings.TrimSpace(args.Path), 1000)})
 	return "", func(ctx context.Context) string {
-		file, err := r.sendTerminalFile(ctx, args.Path, "", true)
+		file, err := r.sendTerminalFile(context.WithValue(ctx, cloudStepKey{}, index), args.Path, "", true)
 		r.finish(index, func(a *conversation.ToolActivity) {
 			if err != nil {
 				a.Error = err.Error()

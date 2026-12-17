@@ -35,8 +35,7 @@ type WebPlugin struct {
 	Required bool
 	OnSearch func()
 
-	// Engine is "yandex" (Polza's own search, the default), or "native" /
-	// "exa" (run by the model's provider).
+	// Personal chat pins the web plugin to Google.
 	Engine string
 	// MaxResults is 1-20; zero leaves Polza's default (5).
 	MaxResults int

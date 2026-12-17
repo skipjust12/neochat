@@ -18,7 +18,8 @@ import (
 	"neochat/router"
 )
 
-const sonarSearchModel = "perplexity/sonar-pro"
+func sonarEngine(engine string) bool { return engine == "sonar-pro" || engine == "sonar" }
+
 const defaultSonarSearchCostUSD = 0.15 // reserve pending actual Polza usage
 
 type sonarSearchGroup struct {
@@ -29,7 +30,9 @@ type sonarSearchGroup struct {
 	err     error
 }
 
-func (r *webRun) useSonar() bool { return r.req.SearchProvider != "polza" && r.s.SonarSearch != nil }
+func (r *webRun) useSonar() bool {
+	return sonarEngine(r.req.SearchProvider)
+}
 
 // All searches requested in the same model step are known before execution.
 // Merge even separate singleton tool calls into groups of up to five queries.
@@ -86,8 +89,15 @@ func (r *webRun) executeSonarSearch(ctx context.Context, q string, index int) we
 }
 
 func (s *Server) callSonarSearch(ctx context.Context, req chatRequest, prepared preparedRequest, queries []string) (string, []provider.WebResult, error) {
+	if !sonarEngine(req.SearchProvider) {
+		return "", nil, fmt.Errorf("select a Sonar model before searching")
+	}
+	sonarSearchModel := "perplexity/" + req.SearchProvider
+	if s.SonarSearch == nil {
+		return "", nil, fmt.Errorf("Perplexity is unavailable")
+	}
 	if len(queries) == 0 || len(queries) > 5 {
-		return "", nil, fmt.Errorf("Perplexity Sonar Pro expects 1-5 queries")
+		return "", nil, fmt.Errorf("Perplexity expects 1-5 queries")
 	}
 	callCtx := provider.WithOutputLimit(ctx, 5000)
 	callCtx = provider.WithReasoning(callCtx, provider.Reasoning{})
@@ -130,11 +140,11 @@ func (s *Server) callSonarSearch(ctx context.Context, req chatRequest, prepared 
 		return "", nil, callErr
 	}
 	if res.Truncated() {
-		return "", nil, fmt.Errorf("Perplexity Sonar Pro returned incomplete output")
+		return "", nil, fmt.Errorf("Perplexity returned incomplete output")
 	}
 	text := strings.TrimSpace(res.Text)
 	if text == "" && len(res.Citations) == 0 {
-		return "", nil, fmt.Errorf("Perplexity Sonar Pro returned no search output")
+		return "", nil, fmt.Errorf("Perplexity returned no search output")
 	}
 	links := parseSonarSearchLinks(text, res.Citations)
 	if text == "" {

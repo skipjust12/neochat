@@ -213,9 +213,9 @@ type Server struct {
 	// Web access (see websearch.go). Fetcher downloads pages for the
 	// web_fetch tool (nil: a default webfetch.Fetcher); Pages keeps what was
 	// read per chat (nil: nothing is kept); Searcher runs web_search on
-	// the server's own SearXNG (nil: Polza's web plugin, through
-	// WebSearchModelID, the catalog model that runs each search there;
-	// empty: defaultWebSearchModelID).
+	// an explicitly configured local engine. The personal client chooses
+	// Sonar, Sonar Pro or Google on Polza. WebSearchModelID selects the
+	// helper for Google in Auto mode.
 	Fetcher            *webfetch.Fetcher
 	Pages              pagestore.Store
 	SonarSearch        provider.Client
@@ -226,7 +226,11 @@ type Server struct {
 	// Terminal runs commands and scripts on this machine for the
 	// run_command and run_script tools (terminal.go), for the users it
 	// allows. Nil: no model gets a terminal.
-	Terminal *terminal.Runner
+	Terminal       *terminal.Runner
+	Control        *CloudControl
+	RequestTimeout time.Duration
+	WorkspaceGuide string
+	Cloud          *CloudTerminal
 
 	// The users' connected computers and the actions waiting for their
 	// approval (device.go), made on first use.
@@ -1589,7 +1593,7 @@ func streamingGenerate(onDelta func(delta string), onReasoning func(text string)
 		// On failure the result carries the text streamed so far (no usage):
 		// billedCall prices a user-stopped generation from it.
 		var partial strings.Builder
-		firstDelta := firstDeltaHook(ctx)
+
 		for chunk := range ch {
 			if chunk.Err != nil {
 				return provider.GenerateResult{Text: partial.String()}, chunk.Err
@@ -1606,10 +1610,6 @@ func streamingGenerate(onDelta func(delta string), onReasoning func(text string)
 				}
 			}
 			if chunk.Delta != "" {
-				if firstDelta != nil {
-					firstDelta()
-					firstDelta = nil
-				}
 				partial.WriteString(chunk.Delta)
 				onDelta(chunk.Delta)
 			}
@@ -1985,7 +1985,7 @@ func (s *Server) handle(ctx context.Context, req chatRequest, plan limits.PlanLi
 	if req.providerKey != "" {
 		ctx = provider.WithAPIKey(ctx, req.providerKey)
 	}
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	ctx, cancel := context.WithTimeout(ctx, s.chatTimeout())
 	defer cancel()
 	if cached, found, err := s.reserveIdempotent(ctx, &req); err != nil {
 		return chatResponse{}, err
@@ -2047,7 +2047,7 @@ func (s *Server) handleStream(ctx context.Context, req chatRequest, plan limits.
 	if req.providerKey != "" {
 		ctx = provider.WithAPIKey(ctx, req.providerKey)
 	}
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	ctx, cancel := context.WithTimeout(ctx, s.chatTimeout())
 	defer cancel()
 	if cached, found, err := s.reserveIdempotent(ctx, &req); err != nil {
 		return err

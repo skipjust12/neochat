@@ -111,7 +111,7 @@ func TestPolzaAutoSearchDoesNotBuySearchOnPlainTurn(t *testing.T) {
 	s := newWebServer(t, vendor)
 	sonar := &provider.FakeClient{}
 	s.SonarSearch = sonar
-	_, err := collectStream(s, context.Background(), chatRequest{UserID: "u1", PlanID: "pro", RequestedMode: "manual", ManualModelID: "gpt-6-luna", Message: "hello", WebSearch: "auto", SearchProvider: "polza", providerKey: "pza_test"})
+	_, err := collectStream(s, context.Background(), chatRequest{UserID: "u1", PlanID: "pro", RequestedMode: "manual", ManualModelID: "gpt-6-luna", Message: "hello", WebSearch: "auto", SearchProvider: "google", providerKey: "pza_test"})
 	if err != nil {
 		t.Fatal(err)
 	}

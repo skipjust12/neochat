@@ -332,7 +332,13 @@ func (s *Server) handleApprove(w http.ResponseWriter, r *http.Request, identity 
 		http.Error(w, "invalid request body", http.StatusBadRequest)
 		return
 	}
-	if !s.approvals().answer(identity.UserID, input.ID, input.Allow) {
+	var ok bool
+	if s.Control != nil {
+		ok = s.Control.answer(r.Context(), identity.UserID, input.ID, input.Allow)
+	} else {
+		ok = s.approvals().answer(identity.UserID, input.ID, input.Allow)
+	}
+	if !ok {
 		http.Error(w, "this action is no longer waiting for approval", http.StatusNotFound)
 		return
 	}
