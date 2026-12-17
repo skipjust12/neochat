@@ -8,7 +8,7 @@ Connect a dedicated Neon Postgres database and an Upstash Redis database through
 
 | Production variable | Value |
 |---|---|
-| `DATABASE_URL` | Neon pooled PostgreSQL connection string with TLS. Migrations run automatically on cold start with a transaction-scoped lock. |
+| `DATABASE_URL` or `NEON_DATABASE_URL` | Neon pooled PostgreSQL connection string with TLS. Migrations run automatically on cold start with a transaction-scoped lock. |
 | `REDIS_URL` | TLS Redis connection string beginning with `rediss://`. Use the TCP endpoint, not the REST URL. Enable persistence and disable eviction in the dashboard. Managed endpoints don't expose the local CONFIG checks. |
 | `NEOCHAT_OWNER_KEY` | Unique sign-in secret, at least 32 characters. Generate once with `openssl rand -hex 32` or a password manager. Store it as sensitive and keep a copy for login. |
 

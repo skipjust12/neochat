@@ -25,7 +25,7 @@ import (
 // it, and applies every pending embedded migration (see migrate.go)
 // before returning -- callers never need a separate migration step.
 func Connect(ctx context.Context) (*sql.DB, error) {
-	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
+	if dsn := getenvDefault("DATABASE_URL", os.Getenv("NEON_DATABASE_URL")); dsn != "" {
 		return openPostgres(ctx, dsn)
 	}
 	user, err := requireGetenv("POSTGRES_USER")
