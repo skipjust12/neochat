@@ -268,11 +268,8 @@ func main() {
 			"deepseek":  generationClient,
 			"spacexai":  generationClient,
 		},
-		// Catalog tier routing is switched off
-		// by default: only Manual requests are served, straight to the
-		// chosen model on the user's own key. ROUTER_ENABLED=true restores
-		// catalog routing with a fixed local profile (no model classification).
-		RouterDisabled: os.Getenv("ROUTER_ENABLED") != "true",
+		// The personal client always uses the model selected by the user.
+		RouterDisabled: true,
 		// Postgres-backed file uploads (POST /files) -- see package
 		// attachment and db/migrations/0008_attachments.sql.
 		Attachments: attachment.NewPostgresStore(pgDB),

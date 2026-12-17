@@ -42,7 +42,6 @@ All of these go in `.env` (gitignored) — `cmd/server` loads it automatically o
 | Variable | Meaning |
 |---|---|
 | `POLZA_API_KEY` | Optional server-side fallback key, used only for calls that arrive without a user key. Leave empty to require every user to bring their own (Settings → Account). |
-| `ROUTER_ENABLED` | Optional. Unset/anything but `true` = router disabled, Manual-only direct mode (see above). |
 | `MODEL_CATALOG_LIVE` | Optional. `false` keeps the checked-in Polza snapshot; otherwise the public list refreshes on demand after ten minutes. |
 | `MAX_OUTPUT_TOKENS` | Optional, defaults to `16000` (range 1..16000). Hard ceiling on output tokens per generation call. |
 | `SUMMARIZER_API_MODEL_ID` | Optional for host runs, defaults to `gpt-6-luna`. Docker Compose pins Luna for both conversation and search summaries. Independent of answer model routing. |
@@ -113,7 +112,7 @@ curl -s localhost:8080/chat -X POST \
 }' | python3 -m json.tool
 ```
 
-With the router disabled (the default), use `requested_mode: manual` and a
+Use `requested_mode: manual` and a
 model ID from `GET /models`. Use `flex: true` only for entries advertising Flex.
 The server uses Polza model IDs for outbound requests.
 USD costs are estimates derived from reported RUB charges or token rates.

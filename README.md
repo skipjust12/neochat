@@ -2,7 +2,10 @@
 
 Personal chat client for [Polza](https://polza.ai). [Run locally](docs/running-locally.md) · [Models, Flex and tools](docs/polza.md)
 
-Use Settings → Account to enter your Polza key. Choose a model in Manual mode. The router design notes below describe the earlier subscription prototype.
+Use Settings → Account to enter your Polza key. Choose a model in Manual mode. Only the selected model answers. Automatic catalog updates and web search remain available.
+
+<details>
+<summary>Historical design notes for the subscription prototype</summary>
 
 ## Table of contents
 
@@ -19,7 +22,6 @@ Use Settings → Account to enter your Polza key. Choose a model in Manual mode.
 - [Pre-launch engineering checklist](#pre-launch-engineering-checklist)
 - [Additional architectural risks](#additional-architectural-risks)
 - [Infrastructure (MVP)](#infrastructure-mvp)
-- [Status](#status)
 - [License](#license)
 
 ## Why this isn't launching as a product
@@ -58,9 +60,7 @@ Plus voice, image, and a full chat UI feature set. Cheap models are used for rou
 
 ### Routing pipeline
 
-Manual mode sends the request to the selected Polza model, with no classification or moderation model calls. It is the default (`ROUTER_ENABLED` unset).
-
-Optional catalog routing (`ROUTER_ENABLED=true`) uses a fixed local general/answer profile and the configured tier weights. It does not infer the task from the message. Explicit tier choices, context limits, spend limits and circuit failover remain supported; choose image/video models manually.
+The server uses Manual mode exclusively. Select a model in the picker. Automatic catalog refresh and automatic web search operate independently of that choice.
 
 ### Config-driven weights
 
@@ -172,9 +172,10 @@ Known, not all resolved:
 - **`plan_id` has no connection to real payment.** Today it's whatever an operator typed into the CLI issuer — expected at this stage, not a gap in the auth work itself.
 
 
-## Status
+</details>
 
-- Go router: implemented — feature-based scoring, hard filters, manual-mode passthrough, deterministic cost-tie breaking, spend-lock override, circuit-breaker-aware failover.
+## Personal client
+
 - Spend limits: implemented, Redis-backed, 30-day rolling cap per plan.
 - Chat personas: implemented end to end (tone picker in Settings → server persona prompts in `prompts/<Name>.md`); prompt text still to be written.
 - Polza handles chat, summaries, titles, web search, media and account balance.
@@ -196,7 +197,7 @@ Known, not all resolved:
 - On phones a new chat starts with the message box at the bottom, where it stays once the chat starts, and without the suggestion list; desktops keep the centered box.
 - Low balance alerts: thresholds in Settings → Usage (100 ₽ and 20 ₽ by default, synced with the other settings). Below the first a note above the message box reads "Low balance approaching", below the second it asks to top up; sending is never blocked.
 - The Manual picker starts from the curated catalog. Refresh checks the Polza API for new releases. You can also add model IDs and reorder the list.
-- Settings sync: tone, instructions, language, theme, the default model and web search follow the user between devices (`GET/PUT /account/settings`, table `user_settings`). API keys never leave the browser.
+- Settings sync: tone, instructions, language, theme, the default model and web search follow the user between devices (`GET/PUT /account/settings`, table `user_settings`). Polza keys are stored in the browser and sent to the server for API calls. They are excluded from settings sync.
 - "+" → Compact: after a yes/no confirmation, GPT-6 Luna (on the user's key) folds everything but the last exchange into the chat's summary (`POST /conversations/{id}/compact`); later turns send the summary instead, and the thread marks where it happened.
 - Incognito keeps the home greeting, reading "Incognito mode"; the thinking label rotates every 10s through Fabrication, Hallucinating, Thinking, Overthinking, Pondering, Calculating, Predicting, Cooking, Synthesizing, Decoding, Guessing and Brewing.
 - Prompt caching uses explicit Claude breakpoints and automatic caching on supported routes. Usage includes cache reads and writes when reported.
@@ -208,16 +209,10 @@ Known, not all resolved:
 - Chat prompts retain Linux/bash/Python terminal guidance, error handling, files, inline images and artifacts. Windows-specific and MCP guidance has been removed; MCP tools are not exposed to models.
 - Questionnaires: on open-ended requests a model can ask a few questions first (`ask_user`). They open as a panel above the composer (in its place on phones), with single and multiple choice and a field for the user's own answer on every question, and go back to the model as a `Q: … / A: …` message.
 - Choose Perplexity Sonar Pro or the Polza web plugin. Search results and fetched pages appear in the conversation history.
-- Router: switched off for now (`ROUTER_ENABLED` unset). Only Manual mode works — the chosen model is called directly with the selected reasoning effort, tone and custom instructions; other modes answer "Router disabled". Optional catalog routing uses fixed local defaults without auxiliary analysis calls.
 - Streaming: implemented (`POST /chat/stream`), sharing the full pipeline with the non-streaming path.
-- Circuit breaker: implemented and wired into failover.
 - Conversation storage, tokenizer/context estimation, long-conversation summarization, idempotency, per-request cost logging: all implemented and Postgres/Redis-backed.
 - Authentication and per-user rate limiting: implemented — API-key auth, browser sessions that keep the web UI signed in for 30 days, no self-serve signup yet.
 - Local dev infrastructure: Docker Compose (Postgres + Redis + the server itself), migrations auto-applied on startup, documented in `docs/running-locally.md`.
-
-
-
-
 - A subagent can review a separate task using the selected model. It receives only the delegated task and has no access to the terminal.
 
 

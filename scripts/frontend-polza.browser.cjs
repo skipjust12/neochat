@@ -50,6 +50,7 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>!document.documentElement.classList.contains('is-guest'));
   assert.equal(await page.locator('.model-row[data-model-id="gpt-6-luna"] .model-meta').count(),0);
   assert.equal(await page.locator('.model-row[data-model-id="disabled"]').isDisabled(),true);
+  assert.equal(await page.locator('input[name=work-mode]').count(),1);assert.equal(await page.locator('#mode-manual').isChecked(),true);
   assert.equal(await page.locator('#balanceWarnAt').inputValue(),'100');assert.equal(await page.locator('#balanceLowAt').inputValue(),'20');assert.equal(providerHeaders.length,0);
   await page.evaluate(()=>document.getElementById('openModelManager').click());
   await page.locator('#modelManagerDialog').waitFor({state:'visible'});

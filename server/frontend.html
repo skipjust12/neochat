@@ -289,48 +289,17 @@
           </div>
           <div class="mode-wrap">
             <details class="mode-picker" id="modePicker">
-              <summary class="mode-trigger" aria-label="Choose work mode">
-                <span class="trigger-state trigger-auto"><svg class="lucide lucide-shuffle" data-lucide-icon="shuffle" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 14 4 4-4 4" /><path d="m18 2 4 4-4 4" /><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" /><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" /><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" /></svg><span>Auto</span></span>
-                <span class="trigger-state trigger-instant"><svg class="lucide lucide-zap" data-lucide-icon="zap" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" /></svg><span>Instant</span></span>
-                <span class="trigger-state trigger-thinking"><svg class="lucide lucide-brain" data-lucide-icon="brain" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18V5" /><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4" /><path d="M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5" /><path d="M17.997 5.125a4 4 0 0 1 2.526 5.77" /><path d="M18 18a4 4 0 0 0 2-7.464" /><path d="M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517" /><path d="M6 18a4 4 0 0 1-2-7.464" /><path d="M6.003 5.125a4 4 0 0 0-2.526 5.77" /></svg><span>Thinking</span></span>
-                <span class="trigger-state trigger-max"><svg class="lucide lucide-gem" data-lucide-icon="gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3 8 9l4 13 4-13-2.5-6" /><path d="M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z" /><path d="M2 9h20" /></svg><span>Max</span></span>
+              <summary class="mode-trigger" aria-label="Choose a model">
                 <span class="trigger-state trigger-manual"><span class="trigger-model-icon" id="triggerModelIcon"><svg class="lucide lucide-circle-dot" data-lucide-icon="circle-dot" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1" /><circle cx="12" cy="12" r="10" /></svg></span><span class="trigger-model-name" id="triggerModelName">Manual</span></span>
                 <svg class="mode-chevron lucide lucide-chevron-down" data-lucide-icon="chevron-down" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               </summary>
 
-              <input class="mode-radio" type="radio" name="work-mode" id="mode-auto" value="Auto" checked />
-              <input class="mode-radio" type="radio" name="work-mode" id="mode-instant" value="Instant" />
-              <input class="mode-radio" type="radio" name="work-mode" id="mode-thinking" value="Thinking" />
-              <input class="mode-radio" type="radio" name="work-mode" id="mode-max" value="Max" />
-              <input class="mode-radio" type="radio" name="work-mode" id="mode-manual" value="Manual" />
+              <input class="mode-radio" type="radio" name="work-mode" id="mode-manual" value="Manual" checked />
 
-              <div class="mode-panel" role="dialog" aria-label="Work mode and reasoning effort">
+              <div class="mode-panel" role="dialog" aria-label="Model and reasoning effort">
                <div class="mode-scroller" id="modeScroller">
                 <div class="mode-screen is-active" data-screen="root">
                 <div class="mode-choices" role="radiogroup" aria-label="Work mode">
-                <label class="mode-choice" for="mode-auto">
-                  <span class="mode-symbol"><svg class="lucide lucide-shuffle" data-lucide-icon="shuffle" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 14 4 4-4 4" /><path d="m18 2 4 4-4 4" /><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" /><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" /><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" /></svg></span>
-                  <span class="mode-copy"><strong>Auto</strong><span>Chooses the best mode for you</span></span>
-                  <svg class="mode-check lucide lucide-check" data-lucide-icon="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-                </label>
-                <label class="mode-choice" for="mode-instant">
-                  <span class="mode-symbol"><svg class="lucide lucide-zap" data-lucide-icon="zap" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" /></svg></span>
-                  <span class="mode-copy"><strong>Instant</strong><span>A quick answer to any question</span></span>
-                  <svg class="mode-check lucide lucide-check" data-lucide-icon="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-                  <svg class="mode-lock lucide lucide-lock" data-lucide-icon="lock" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                </label>
-                <label class="mode-choice" for="mode-thinking">
-                  <span class="mode-symbol"><svg class="lucide lucide-brain" data-lucide-icon="brain" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18V5" /><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4" /><path d="M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5" /><path d="M17.997 5.125a4 4 0 0 1 2.526 5.77" /><path d="M18 18a4 4 0 0 0 2-7.464" /><path d="M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517" /><path d="M6 18a4 4 0 0 1-2-7.464" /><path d="M6.003 5.125a4 4 0 0 0-2.526 5.77" /></svg></span>
-                  <span class="mode-copy"><strong>Thinking</strong><span>Thinks longer about your answer</span></span>
-                  <svg class="mode-check lucide lucide-check" data-lucide-icon="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-                  <svg class="mode-lock lucide lucide-lock" data-lucide-icon="lock" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                </label>
-                <label class="mode-choice" for="mode-max">
-                  <span class="mode-symbol"><svg class="lucide lucide-gem" data-lucide-icon="gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3 8 9l4 13 4-13-2.5-6" /><path d="M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z" /><path d="M2 9h20" /></svg></span>
-                  <span class="mode-copy"><strong>Max</strong><span>Deepest reasoning</span></span>
-                  <svg class="mode-check lucide lucide-check" data-lucide-icon="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-                  <svg class="mode-lock lucide lucide-lock" data-lucide-icon="lock" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                </label>
                 <label class="mode-choice" for="mode-manual" id="manualChoice">
                   <span class="mode-symbol"><svg class="lucide lucide-sliders-horizontal" data-lucide-icon="sliders-horizontal" viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4" /><line x1="10" x2="3" y1="4" y2="4" /><line x1="21" x2="12" y1="12" y2="12" /><line x1="8" x2="3" y1="12" y2="12" /><line x1="21" x2="16" y1="20" y2="20" /><line x1="12" x2="3" y1="20" y2="20" /><line x1="14" x2="14" y1="2" y2="6" /><line x1="8" x2="8" y1="10" y2="14" /><line x1="16" x2="16" y1="18" y2="22" /></svg></span>
                   <span class="mode-copy"><strong>Manual</strong><span id="manualState">Select a model</span></span>
@@ -1644,7 +1613,6 @@
     const providerKeyRemove=document.getElementById('providerKeyRemove');
     const reasoningRange=document.getElementById('reasoningRange');
     const reasoningEffortValues=['low','medium','high','xhigh','max'];
-    const routerDisabledMessage='Router disabled — switch to Manual and pick a model.';
     let activeAbort=null;
     // Live replies on every device (see "live replies" below).
     const liveReplies=new Map(); // conversation_id -> notice
@@ -1959,9 +1927,7 @@
       return request;
     }
 
-    // Router modes are switched off for now: only Manual reaches a model.
     function readyToSend(request){
-      if(request.requested_mode!=='manual'){toast(routerDisabledMessage);return false}
       if(!request.manual_model_id){toast('Pick a model in Manual mode first.');return false}
       if(isImageModel(request.manual_model_id)||isVideoModel(request.manual_model_id)){
         if(!imageKey()){
@@ -5275,12 +5241,10 @@
     }
 
     function selectedRequest(){
-      const selectedMode=document.querySelector('input[name="work-mode"]:checked');
-      const mode=(selectedMode?selectedMode.value:'Auto').toLowerCase();
       const visibleMessage=textarea.value.trim();
       const request={
         message:visibleMessage,
-        requested_mode:mode,
+        requested_mode:'manual',
         persona:document.getElementById('toneTriggerLabel').textContent.trim()||'Default',
         idempotency_key:createIdempotencyKey()
       };
@@ -5723,8 +5687,6 @@
       const isIncognito=message.dataset.incognito==='true';
       if(!isIncognito&&!conversationID){toast('This response is not saved yet.');return}
 
-      const selectedMode=document.querySelector('input[name="work-mode"]:checked');
-      const mode=(selectedMode?selectedMode.value:'Auto').toLowerCase();
       const request=isIncognito?{
         message:incognitoMessages.length>=2?incognitoMessages[incognitoMessages.length-2].content:'',
         quote:incognitoMessages.length>=2?incognitoMessages[incognitoMessages.length-2].quote:undefined,
@@ -5732,13 +5694,13 @@
         incognito:true,
         attachments:incognitoMessages.length>=2?incognitoMessages[incognitoMessages.length-2].attachments:undefined,
         incognito_history:incognitoMessages.slice(0,-2),
-        requested_mode:mode,
+        requested_mode:'manual',
         persona:document.getElementById('toneTriggerLabel').textContent.trim()||'Default',
         idempotency_key:createIdempotencyKey()
       }:{
         conversation_id:conversationID,
         message_id:Number(message.dataset.messageId||0),
-        requested_mode:mode,
+        requested_mode:'manual',
         persona:document.getElementById('toneTriggerLabel').textContent.trim()||'Default',
         idempotency_key:createIdempotencyKey()
       };
@@ -7031,7 +6993,6 @@
     }
     function savePreferences(){
       const activeTheme=themeSeg.querySelector('button.is-active');
-      const selectedMode=modePicker.querySelector('input[name="work-mode"]:checked');
       const preferences={
         displayName:displayName.value,
         instructions:instructions.value,
@@ -7039,7 +7000,7 @@
         responseFont:responseFont.value,
         theme:activeTheme?activeTheme.dataset.themeValue:'system',
         tone:document.getElementById('toneTriggerLabel').textContent.trim(),
-        workMode:selectedMode?selectedMode.value:'Auto',
+        workMode:'Manual',
         manualModel:manualState.dataset.modelId?manualState.textContent.trim():'',
         manualModelId:manualState.dataset.modelId||'',
         reasoningEffort:Math.round(Number(reasoningRange.value)),
@@ -7096,10 +7057,6 @@
     if(typeof preferences.tone==='string'){
       const toneOption=toneWrap.querySelector('[data-tone="'+preferences.tone+'"]');
       if(toneOption)toneOption.click();
-    }
-    if(typeof preferences.workMode==='string'){
-      const mode=Array.from(modePicker.querySelectorAll('input[name="work-mode"]')).find(function(input){return input.value===preferences.workMode});
-      if(mode){mode.checked=true;mode.dispatchEvent(new Event('change'))}
     }
     // Restore by catalog id (falling back to the display name older saves
     // used). A model that has since left the picker leaves "Select a model".
@@ -7343,12 +7300,6 @@
     const billingPlanStatus=document.getElementById('billingPlanStatus');
     const paymentSec=document.getElementById('paymentMethodSec');
     const cards=Array.from(document.querySelectorAll('.plan-card'));
-    // Manual stays open on every plan: it is the only mode that works while
-    // the router is disabled.
-    const lockableLabels=['mode-instant','mode-thinking','mode-max'].map(function(id){
-      return document.querySelector('label[for="'+id+'"]');
-    }).filter(Boolean);
-
     cards.forEach(function(card){
       const cta=card.querySelector('.plan-card-cta');
       cta.dataset.originalLabel=cta.textContent;
@@ -7361,7 +7312,6 @@
       billingPlanStatus.textContent=info.status;
       paymentSec.hidden=!info.showPayment;
       banner.hidden=currentPlan!=='free';
-      lockableLabels.forEach(function(label){label.classList.toggle('is-locked',currentPlan==='free')});
       cards.forEach(function(card){
         const isCurrent=card.dataset.plan===currentPlan;
         const cta=card.querySelector('.plan-card-cta');
