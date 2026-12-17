@@ -420,3 +420,15 @@ func TestTimedContinuation(t *testing.T) {
 		t.Fatalf("%+v %+v", done, h)
 	}
 }
+
+func TestTimedContinuationSilentProvider(t *testing.T) {
+	upstream := &polzaStandIn{holdOpen: make(chan struct{})}
+	defer close(upstream.holdOpen)
+	s := newDirectServer(t, upstream)
+	s.RequestTimeout = 250 * time.Millisecond
+	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "hello", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user"}
+	events, err := collectStream(s, context.Background(), req)
+	if err == nil || !strings.Contains(clientErrorMessage(err), "Polza did not send") || len(events["done"]) != 0 {
+		t.Fatalf("silent response must stop without a continuation: %v, %v", err, events["done"])
+	}
+}

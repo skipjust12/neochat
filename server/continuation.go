@@ -31,6 +31,11 @@ func (s *Server) checkpoint(ctx context.Context, req chatRequest, p preparedRequ
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	prev := req.prior
+	// A silent upstream timeout has no new state to resume. Never replay
+	// the same paid request automatically or overwrite a prior checkpoint.
+	if strings.TrimSpace(text) == "" && strings.TrimSpace(reasoning) == "" && len(files) == 0 && len(activity) <= len(prev.Activity) {
+		return chatResponse{}, userError{text: "Polza did not send a response before the time limit. No automatic retry was made."}
+	}
 	v := conversation.ResponseVersion{Content: prev.Content + text, ModelID: m.ID, CreatedAt: time.Now(), FinishReason: "length", Segments: prev.Segments + 1, Activity: finishedSteps(activity), ThoughtMS: prev.ThoughtMS + thought.Milliseconds(), Reasoning: clipReasoning(prev.Reasoning + reasoning), Files: append(prev.Files, files...)}
 	if v.Segments <= 3 {
 		v.Checkpoint = conversation.NewID()
