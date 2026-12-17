@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"neochat/internal/polzahttp"
 	"net/http"
 	"strings"
 	"time"
@@ -81,7 +82,7 @@ func NewPolzaClient(fallbackKey string) *PolzaClient {
 		apiKey:  fallbackKey,
 		BaseURL: PolzaBaseURL,
 		// No Client.Timeout on purpose -- see the constants above.
-		httpClient: &http.Client{},
+		httpClient: polzahttp.New(0),
 	}
 }
 

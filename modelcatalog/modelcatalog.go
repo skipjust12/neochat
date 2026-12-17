@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"neochat/internal/polzahttp"
 	"net/http"
 	"regexp"
 	"sort"
@@ -122,7 +123,7 @@ func New(base router.Catalog, options ...Option) *Live {
 	l := &Live{
 		base:     base,
 		url:      DefaultURL,
-		client:   &http.Client{Timeout: fetchTimeout},
+		client:   polzahttp.New(fetchTimeout),
 		ttl:      DefaultTTL,
 		cooldown: DefaultCooldown,
 		now:      time.Now,
