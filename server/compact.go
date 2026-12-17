@@ -58,6 +58,33 @@ func (s *Server) handleSettingsPut(w http.ResponseWriter, r *http.Request, ident
 			return
 		}
 	}
+	// Model definitions are managed separately; a stale preferences save must
+	// never delete or replace them.
+	s.settingsMu.Lock()
+	defer s.settingsMu.Unlock()
+	stored, err := s.customSettings(r.Context(), identity.UserID)
+	if err != nil {
+		http.Error(w, "Could not load settings.", http.StatusInternalServerError)
+		return
+	}
+	protectedChanged := false
+	for _, name := range []string{"custom_models", "model_legacy", "model_preferences", "model_order"} {
+		if _, ok := object[name]; ok {
+			protectedChanged = true
+		}
+		delete(object, name)
+		if value, ok := stored[name]; ok {
+			object[name] = value
+			protectedChanged = true
+		}
+	}
+	if protectedChanged {
+		body, _ = json.Marshal(object)
+	}
+	if len(body) > maxPersonalSettingsBytes {
+		http.Error(w, "Settings exceed 32 KB.", 400)
+		return
+	}
 	if err := s.Settings.Put(r.Context(), identity.UserID, body); err != nil {
 		log.Printf("server: put settings for user_id=%s: %v", identity.UserID, err)
 		http.Error(w, "an internal error occurred processing this request", http.StatusInternalServerError)
@@ -138,7 +165,7 @@ func (s *Server) handleConversationCompact(w http.ResponseWriter, r *http.Reques
 		http.Error(w, message, http.StatusBadGateway)
 		return
 	}
-	if err := s.Conversations.SetSummary(ctx, identity.UserID, conversationID, conversation.Summary{Text: text, CoversThrough: keep, UpdatedAt: time.Now()}); err != nil {
+	if err := s.Conversations.SetSummary(ctx, identity.UserID, conversationID, conversation.Summary{Text: text, UserContext: foldUserContext(state.UserContext, history[state.CoversThrough:keep]), CoversThrough: keep, UpdatedAt: time.Now()}); err != nil {
 		log.Printf("server: compact: store summary for conversation_id=%s: %v", conversationID, err)
 		http.Error(w, "an internal error occurred processing this request", http.StatusInternalServerError)
 		return

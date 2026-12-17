@@ -14,12 +14,10 @@ import (
 
 	"neochat/attachment"
 	"neochat/auth"
-	"neochat/classifier"
 	"neochat/conversation"
 	"neochat/costlog"
 	"neochat/idempotency"
 	"neochat/limits"
-	"neochat/moderation"
 	"neochat/provider"
 	"neochat/router"
 )
@@ -126,23 +124,20 @@ func newDirectServer(t *testing.T, standIn *polzaStandIn) *Server {
 		{ID: "claude-opus-5.5", APIModelID: "anthropic/claude-opus-5.5", Provider: "anthropic", Modes: []string{"max"}, Reasoning: "adaptive", CostInputPerMTok: 4, CostOutputPerMTok: 20, ContextWindow: 1_000_000, MaxOutputTokens: 16000},
 		{ID: "claude-haiku-4-5", APIModelID: "anthropic/claude-haiku-4.5", Provider: "anthropic", Modes: []string{"instant"}, CostInputPerMTok: 0.4, CostOutputPerMTok: 0.4, ContextWindow: 200_000, MaxOutputTokens: 16000},
 	}}
-	// Classifier/moderator fakes have nothing scripted: any call panics,
 	// which is how these tests prove direct mode never reaches them.
 	return &Server{
 		RouterDisabled: true,
 		Router:         router.NewRouter(catalog, testWeights()),
-		Classifier:     classifier.New(&provider.FakeClient{}, "classifier", "system"),
-		Moderator:      moderation.New(&provider.FakeClient{}, "moderator", "system"),
-		ModerationLog:  moderation.NewInMemoryBlockLog(),
-		Conversations:  conversation.NewInMemoryStore(),
-		Store:          limits.NewInMemorySpendStore(),
-		Idempotency:    idempotency.NewInMemoryStore(),
-		CostLog:        costlog.NewInMemoryStore(),
-		Plans:          map[string]limits.PlanLimits{"pro": {PlanID: "pro", ThinkingMaxCapUSD: 10, InstantExtraCapUSD: 3}},
-		SystemPrompts:  map[string]string{"Expert": "expert persona prompt"},
-		Generators:     map[string]provider.Client{"openai": client, "anthropic": client, "deepseek": client},
-		Auth:           auth.NewInMemoryStore(),
-		Attachments:    attachment.NewInMemoryStore(),
+
+		Conversations: conversation.NewInMemoryStore(),
+		Store:         limits.NewInMemorySpendStore(),
+		Idempotency:   idempotency.NewInMemoryStore(),
+		CostLog:       costlog.NewInMemoryStore(),
+		Plans:         map[string]limits.PlanLimits{"pro": {PlanID: "pro", ThinkingMaxCapUSD: 10, InstantExtraCapUSD: 3}},
+		SystemPrompts: map[string]string{"Expert": "expert persona prompt"},
+		Generators:    map[string]provider.Client{"openai": client, "anthropic": client, "deepseek": client},
+		Auth:          auth.NewInMemoryStore(),
+		Attachments:   attachment.NewInMemoryStore(),
 	}
 }
 
@@ -182,7 +177,7 @@ func TestDirectMode_RequiresProviderKey(t *testing.T) {
 	if !errors.Is(err, errMissingProviderKey) {
 		t.Fatalf("err = %v, want errMissingProviderKey", err)
 	}
-	if !strings.Contains(clientErrorMessage(err), "Polza AI API key") {
+	if !strings.Contains(clientErrorMessage(err), "Poe API key") {
 		t.Fatalf("client message = %q", clientErrorMessage(err))
 	}
 }
@@ -222,8 +217,8 @@ func TestDirectMode_SendsKeyEffortPersonaAndInstructions(t *testing.T) {
 			system = append(system, m["content"].(string))
 		}
 	}
-	if len(system) != 2 || system[0] != "expert persona prompt" || !strings.Contains(system[1], "Answer in Russian.") {
-		t.Fatalf("system messages = %q, want persona then instructions", system)
+	if len(system) != 3 || system[0] != "expert persona prompt" || !strings.Contains(system[1], "Answer in Russian.") || !strings.HasPrefix(system[2], "You are GPT-6 Luna,") {
+		t.Fatalf("system messages = %q, want persona, instructions, then the model's identity", system)
 	}
 }
 
@@ -317,6 +312,11 @@ func TestDirectMode_StopKeepsPartialReply(t *testing.T) {
 	if len(history) != 2 || history[0].Content != "hello" || history[1].Content != "partial " {
 		t.Fatalf("history = %+v, want the user message and the partial reply", history)
 	}
+	if len(history[1].Versions) != 1 || history[1].Versions[0].FinishReason != "stopped" ||
+		!strings.Contains(assistantHistoryContent(history[1]), "The user stopped this earlier reply") {
+		t.Fatal("the next model would treat the stopped reply as complete")
+	}
+
 }
 
 func TestDirectMode_StopSettlesOnEstimateNotUpperBound(t *testing.T) {
@@ -375,5 +375,23 @@ func TestDirectMode_ExtendedThinkingOffTurnsThinkingOffWithoutTouchingEffort(t *
 	}
 	if _, ok := standIn.lastBody(t)["reasoning"]; ok {
 		t.Fatal("a model without reasoning control must not get a reasoning block")
+	}
+}
+
+func TestPoeModelWithoutEffortControlReceivesAnswerPreference(t *testing.T) {
+	standIn := &polzaStandIn{reply: "Answer"}
+	s := newDirectServer(t, standIn)
+	for i := range s.Router.Catalog.Models {
+		if s.Router.Catalog.Models[i].ID == "gpt-6-luna" {
+			s.Router.Catalog.Models[i].Poe = true
+		}
+	}
+	req := chatRequest{UserID: "u1", PlanID: "pro", RequestedMode: "manual", ManualModelID: "gpt-6-luna", Message: "Explain the tradeoffs", ReasoningEffort: "max", providerKey: "test"}
+	if _, err := collectStream(s, context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	body := standIn.lastBody(t)
+	if body["reasoning"] != nil || !strings.Contains(fmt.Sprint(body["messages"]), "work through difficult parts thoroughly") {
+		t.Fatal("effort should be conveyed as an answer preference when the model exposes no control")
 	}
 }

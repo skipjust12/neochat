@@ -260,6 +260,27 @@ func userMessage(text string, files []attachment.File, notes []string) provider.
 	return provider.Message{Role: "user", Content: strings.Join(texts, "\n\n"), Parts: parts}
 }
 
+// Private history refers only to the caller's unclaimed uploads. The normal
+// expiry and shared history byte cap still apply.
+func (s *Server) privateHistoryMessage(ctx context.Context, userID string, message conversation.Message, ids []string, budget *int64) provider.Message {
+	var files []attachment.File
+	var notes []string
+	for _, id := range ids {
+		if s.Attachments == nil || *budget <= 0 {
+			notes = append(notes, "[An earlier private attachment is unavailable in this request.]")
+			continue
+		}
+		file, err := s.Attachments.Get(ctx, userID, id)
+		if err != nil || file.ConversationID != "" || file.Size > *budget {
+			notes = append(notes, "[An earlier private attachment expired or could not be included.]")
+			continue
+		}
+		*budget -= file.Size
+		files = append(files, file)
+	}
+	return userMessage(withQuote(message.Quote, message.Content), files, notes)
+}
+
 // historyMessage rebuilds an earlier turn, re-attaching its files while
 // the shared history byte budget lasts. Files that are gone or over budget
 // become a short note so the model still knows something was attached.
@@ -380,6 +401,32 @@ func attachmentIDs(refs []conversation.Attachment) []string {
 	return ids
 }
 
+// foldUserContext keeps the first and most recent parts of original user
+// messages within a separate cap. The model cannot rewrite their wording.
+func foldUserContext(previous string, messages []conversation.Message) string {
+	var excerpts strings.Builder
+	excerpts.WriteString(previous)
+	for _, message := range messages {
+		if message.Role != conversation.RoleUser {
+			continue
+		}
+		text := strings.TrimSpace(withQuote(message.Quote, message.Content))
+		if text == "" {
+			continue
+		}
+		if excerpts.Len() > 0 {
+			excerpts.WriteString("\n\n")
+		}
+		excerpts.WriteString(clipRunes(text, 2000))
+	}
+	const divider = "\n\n[Middle excerpts omitted]\n\n"
+	raw := []rune(excerpts.String())
+	if len(raw) <= 6000 {
+		return string(raw)
+	}
+	return string(raw[:1800]) + divider + string(raw[len(raw)-4100:])
+}
+
 // summaryInput is messages as the summarizer gets them: with the quote a
 // message asked about, and a mention of each file, since the summarizer
 // only ever sees text -- without it a message that was just a file would
@@ -388,7 +435,10 @@ func summaryInput(messages []conversation.Message) []conversation.Message {
 	out := make([]conversation.Message, len(messages))
 	for i, m := range messages {
 		out[i] = m
-		out[i].Content = withQuote(m.Quote, m.Content)
+		out[i].Content = withQuote(m.Quote, inlineImageHistoryText(m.Content))
+		if m.Role == conversation.RoleAssistant {
+			out[i].Content = assistantHistoryContent(m)
+		}
 		if len(m.Attachments) == 0 {
 			continue
 		}
@@ -397,6 +447,20 @@ func summaryInput(messages []conversation.Message) []conversation.Message {
 			names[j] = a.Name
 		}
 		out[i].Content = strings.TrimSpace(out[i].Content + "\n[Attached: " + strings.Join(names, ", ") + "]")
+	}
+	// Preserve bounded recent source observations when older conversation
+	// messages are replaced by a rolling summary, too.
+	budget := historyWebEvidenceRunes
+	for i := len(messages) - 1; i >= 0 && budget > 0; i-- {
+		m := messages[i]
+		if m.Role != conversation.RoleAssistant || len(m.Versions) == 0 {
+			continue
+		}
+		before := budget
+		steps := historyToolStepsWithEvidence(m.Versions[len(m.Versions)-1].Activity, &budget)
+		if budget < before {
+			out[i].Content += "\n[Earlier source observations; excerpts, not complete pages:]\n" + steps
+		}
 	}
 	return out
 }

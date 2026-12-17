@@ -124,26 +124,26 @@ func TestPostgresStore_SetSummaryThenGetSummaryRoundTrips(t *testing.T) {
 	store := NewPostgresStore(pgDB)
 	ctx := context.Background()
 
-	want := Summary{Text: "the user asked about X and Y", CoversThrough: 5, UpdatedAt: time.Now().UTC()}
+	want := Summary{Text: "the user asked about X and Y", UserContext: "Use exactly 12 items", CoversThrough: 5, UpdatedAt: time.Now().UTC()}
 	must(t, store.SetSummary(ctx, "u1", "c1", want))
 
 	got, err := store.GetSummary(ctx, "u1", "c1")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if got.Text != want.Text || got.CoversThrough != want.CoversThrough {
+	if got.Text != want.Text || got.CoversThrough != want.CoversThrough || got.UserContext != want.UserContext {
 		t.Errorf("GetSummary() = %+v, want %+v", got, want)
 	}
 
 	// Round 2: SetSummary must upsert, not fail on a second call for the
 	// same (user_id, conversation_id).
-	want2 := Summary{Text: "updated summary", CoversThrough: 9, UpdatedAt: time.Now().UTC()}
+	want2 := Summary{Text: "updated summary", UserContext: "Use exactly 12 items, now sorted", CoversThrough: 9, UpdatedAt: time.Now().UTC()}
 	must(t, store.SetSummary(ctx, "u1", "c1", want2))
 	got2, err := store.GetSummary(ctx, "u1", "c1")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if got2.Text != want2.Text || got2.CoversThrough != want2.CoversThrough {
+	if got2.Text != want2.Text || got2.CoversThrough != want2.CoversThrough || got2.UserContext != want2.UserContext {
 		t.Errorf("GetSummary() after update = %+v, want %+v", got2, want2)
 	}
 }
@@ -192,27 +192,27 @@ func TestPostgresStore_AttachmentsRoundTrip(t *testing.T) {
 	}
 }
 
-func TestPostgresStore_QuoteRoundTrip(t *testing.T) {
+func TestPostgresStore_QuoteAndSearchModeRoundTrip(t *testing.T) {
 	pgDB := dbtest.Postgres(t)
 	dbtest.TruncateTables(t, pgDB, "conversation_messages", "conversation_summaries")
 	store := NewPostgresStore(pgDB)
 	ctx := context.Background()
 
-	must(t, store.Append(ctx, "u1", "c1", Message{Role: RoleUser, Content: "что это?", Quote: "утечка\n\nпамяти", CreatedAt: time.Now().UTC()}))
+	must(t, store.Append(ctx, "u1", "c1", Message{Role: RoleUser, Content: "что это?", Quote: "утечка\n\nпамяти", SearchMode: true, CreatedAt: time.Now().UTC()}))
 	must(t, store.Append(ctx, "u1", "c1", Message{Role: RoleAssistant, Content: "ответ", CreatedAt: time.Now().UTC()}))
 
 	history, err := store.History(ctx, "u1", "c1", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(history) != 2 || history[0].Quote != "утечка\n\nпамяти" || history[1].Quote != "" {
+	if len(history) != 2 || history[0].Quote != "утечка\n\nпамяти" || !history[0].SearchMode || history[1].SearchMode || history[1].Quote != "" {
 		t.Fatalf("History quotes = %+v", history)
 	}
 	page, err := store.HistoryPage(ctx, "u1", "c1", 0, 20)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(page.Messages) != 2 || page.Messages[0].Quote != "утечка\n\nпамяти" {
+	if len(page.Messages) != 2 || page.Messages[0].Quote != "утечка\n\nпамяти" || !page.Messages[0].SearchMode {
 		t.Fatalf("HistoryPage quotes = %+v", page.Messages)
 	}
 }
