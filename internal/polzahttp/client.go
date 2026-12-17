@@ -3,7 +3,6 @@ package polzahttp
 
 import (
 	"log"
-	"net"
 	"net/http"
 	"net/http/httptrace"
 	"os"
@@ -17,17 +16,11 @@ func New(timeout time.Duration) *http.Client {
 	if os.Getenv("VERCEL") != "1" {
 		return c
 	}
-	// A resumed function may still hold sockets whose remote peer has gone.
-	// Use a fresh connection, without replaying a potentially billable POST.
-	t := http.DefaultTransport.(*http.Transport).Clone()
-	t.Protocols = new(http.Protocols)
-	t.Protocols.SetHTTP1(true)
-	t.DialContext = (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 15 * time.Second}).DialContext
-	c.Transport = traced{t}
+	c.Transport = traced{http.DefaultTransport}
 	return c
 }
 
-type traced struct{ transport *http.Transport }
+type traced struct{ transport http.RoundTripper }
 
 func (t traced) RoundTrip(r *http.Request) (*http.Response, error) {
 	var stage atomic.Value
@@ -45,9 +38,7 @@ func (t traced) RoundTrip(r *http.Request) (*http.Response, error) {
 		GotFirstResponseByte: func() { stage.Store("reading_headers") },
 	}
 	start := time.Now()
-	transport := t.transport.Clone()
-	defer transport.CloseIdleConnections()
-	resp, err := transport.RoundTrip(r.WithContext(httptrace.WithClientTrace(r.Context(), trace)))
+	resp, err := t.transport.RoundTrip(r.WithContext(httptrace.WithClientTrace(r.Context(), trace)))
 	if err != nil {
 		log.Printf("Polza %s failed at %s after %s", r.Method, stage.Load(), time.Since(start).Round(time.Millisecond))
 	}
