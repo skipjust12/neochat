@@ -10,8 +10,49 @@ import { execute } from './sandbox.mjs'
 let backend, credentials
 const secret = randomBytes(32).toString('hex')
 
+// Keep credentials and the upstream destination separate from sandbox jobs.
+async function forwardPolza(req, res) {
+  const chat = req.url === '/polza/chat'
+  if (req.headers['x-neochat-bridge'] !== secret ||
+      !(chat ? req.method === 'POST' : req.url === '/polza/models' && req.method === 'GET')) {
+    res.writeHead(403).end()
+    return
+  }
+  const controller = new AbortController()
+  res.once('close', () => controller.abort())
+  const start = Date.now()
+  const headers = { accept: req.headers.accept || 'application/json' }
+  if (chat) {
+    headers.authorization = req.headers.authorization
+    headers['content-type'] = 'application/json'
+    if (req.headers['content-length']) headers['content-length'] = req.headers['content-length']
+  }
+  try {
+    const path = chat ? 'chat/completions' : 'models?include_providers=true'
+    const response = await fetch('https://polza.ai/api/v1/' + path, {
+      method: req.method, headers, signal: controller.signal, redirect: 'manual',
+      ...(chat ? { body: req, duplex: 'half' } : {})
+    })
+    console.info('Polza Node', req.method, response.status, Date.now() - start, 'ms')
+    for (const name of ['content-type', 'retry-after']) {
+      if (response.headers.has(name)) res.setHeader(name, response.headers.get(name))
+    }
+    res.writeHead(response.status)
+    res.flushHeaders()
+    if (response.body) await pipeline(response.body, res)
+    else res.end()
+  } catch (err) {
+    if (controller.signal.aborted) return
+    console.error('Polza Node', req.method, err.cause?.code || err.name, Date.now() - start, 'ms')
+    // A provider may already have accepted the POST. Avoid a duplicate retry.
+    if (!res.headersSent) res.writeHead(504).end('Polza connection failed')
+    else res.destroy()
+  }
+}
+
 // Private loopback only. No public route forwards to this listener.
 const bridge = http.createServer(async (req, res) => {
+  if (req.url.startsWith('/polza/')) return forwardPolza(req, res)
   if (req.method !== 'POST' || req.headers.authorization !== 'Bearer ' + secret) {
     res.writeHead(403).end()
     return
