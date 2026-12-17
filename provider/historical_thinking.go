@@ -5,15 +5,15 @@ import "strings"
 // Bot Query can render reasoning as an italic Thinking header followed by a
 // Markdown quote instead of a separate reasoning delta. Recognize that exact
 // envelope only; ordinary quotes, code and intermediate prose stay answers.
-type poeThinkingFilter struct {
+type historicalThinkingFilter struct {
 	pending, header, blanks string
 	mode                    int // 0 answer, 1 possible header, 2 reasoning quote
 	fence                   bool
 }
 
-var poeThinkingMarkers = []string{"*Thinking...*", "*Thinking…*", "_Thinking..._", "_Thinking…_"}
+var historicalThinkingMarkers = []string{"*Thinking...*", "*Thinking…*", "_Thinking..._", "_Thinking…_"}
 
-func (f *poeThinkingFilter) line(line string) (answer, reasoning string) {
+func (f *historicalThinkingFilter) line(line string) (answer, reasoning string) {
 	trimmed := strings.TrimSpace(line)
 	if f.mode == 1 {
 		if trimmed == "" {
@@ -48,7 +48,7 @@ func (f *poeThinkingFilter) line(line string) (answer, reasoning string) {
 		return answer + line, ""
 	}
 	if !f.fence {
-		for _, marker := range poeThinkingMarkers {
+		for _, marker := range historicalThinkingMarkers {
 			if at := strings.Index(line, marker); at >= 0 && strings.TrimSpace(line[at+len(marker):]) == "" {
 				f.header = line[at:]
 				f.mode = 1
@@ -63,7 +63,7 @@ func unquoteThinking(line string) string {
 	line = strings.TrimPrefix(line, ">")
 	return strings.TrimPrefix(line, " ")
 }
-func (f *poeThinkingFilter) push(text string, final bool) (string, string) {
+func (f *historicalThinkingFilter) push(text string, final bool) (string, string) {
 	f.pending += text
 	var answer, reasoning strings.Builder
 	for {
@@ -94,7 +94,7 @@ func (f *poeThinkingFilter) push(text string, final bool) (string, string) {
 	if f.mode == 0 && f.pending != "" {
 		keep := 0
 		if !f.fence {
-			for _, marker := range poeThinkingMarkers {
+			for _, marker := range historicalThinkingMarkers {
 				if at := strings.Index(f.pending, marker); at >= 0 {
 					keep = max(keep, len(f.pending)-at)
 				}
@@ -116,8 +116,8 @@ func (f *poeThinkingFilter) push(text string, final bool) (string, string) {
 	return answer.String(), reasoning.String()
 }
 
-// SplitPoeThinking also cleans historical Bot Query responses on read.
-func SplitPoeThinking(text string) (answer, reasoning string) {
-	f := poeThinkingFilter{}
+// SplitHistoricalThinking also cleans historical Bot Query responses on read.
+func SplitHistoricalThinking(text string) (answer, reasoning string) {
+	f := historicalThinkingFilter{}
 	return f.push(text, true)
 }

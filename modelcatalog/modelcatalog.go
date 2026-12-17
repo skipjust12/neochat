@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"regexp"
 	"sort"
@@ -34,7 +35,7 @@ import (
 
 const (
 	// DefaultURL is Polza's public model list.
-	DefaultURL = "https://polza.ai/api/v1/models"
+	DefaultURL = "https://polza.ai/api/v1/models?include_providers=true"
 
 	// RUBPerUSD is the rate the curated prices were converted from Polza's
 	// rubles at (docs/running-locally.md); added models use the same.
@@ -73,7 +74,9 @@ var variantMarkers = []string{"-exp", "experimental", "customtools", "safeguard"
 
 // State is one merged catalog.
 type State struct {
-	Catalog router.Catalog
+	// Metadata for manually entered IDs. This map never adds picker entries.
+	available map[string]LiveModel
+	Catalog   router.Catalog
 	// UpdatedAt is when Polza's list was last fetched; zero until the
 	// first fetch succeeds (the curated list alone until then).
 	UpdatedAt time.Time
@@ -87,7 +90,6 @@ type State struct {
 // Live is the catalog the server answers from: the curated one merged with
 // Polza's list as of the last refresh. Safe for concurrent use.
 type Live struct {
-	poe      bool
 	base     router.Catalog
 	url      string
 	client   *http.Client
@@ -174,11 +176,6 @@ func (l *Live) fresh() bool {
 }
 
 func (l *Live) fetchAndMerge(ctx context.Context, now time.Time) (*State, error) {
-	if l.poe {
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), fetchTimeout)
-		defer cancel()
-		return l.fetchPoe(ctx, now)
-	}
 	// The fetch outlives a caller that stops waiting: the next one gets
 	// its result instead of starting over.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), fetchTimeout)
@@ -207,6 +204,9 @@ func (l *Live) fetchAndMerge(ctx context.Context, now time.Time) (*State, error)
 
 // LiveModel is one entry of Polza's list, the fields this package reads.
 type LiveModel struct {
+	Providers []struct {
+		Name string `json:"name"`
+	} `json:"providers"`
 	ID                  string   `json:"id"`
 	Name                string   `json:"name"`
 	Type                string   `json:"type"`
@@ -234,7 +234,11 @@ type LiveModel struct {
 		} `json:"pricing"`
 	} `json:"top_provider"`
 	Parameters struct {
-		Images *struct {
+		Duration    json.RawMessage `json:"duration"`
+		Resolution  json.RawMessage `json:"resolution"`
+		AspectRatio json.RawMessage `json:"aspect_ratio"`
+		Videos      json.RawMessage `json:"videos"`
+		Images      *struct {
 			Max int `json:"max"`
 		} `json:"images"`
 	} `json:"parameters"`
@@ -284,6 +288,11 @@ func Merge(base router.Catalog, live []LiveModel, now time.Time) (*State, error)
 	})
 
 	models := append([]router.Model(nil), base.Models...)
+	for i, m := range models {
+		if entry, ok := byID[m.ResolveAPIModelID()]; ok && len(entry.Providers) > 0 {
+			models[i].FlexRoutes = entry.flexRoutes()
+		}
+	}
 	added := map[string]time.Time{}
 	for _, c := range candidates {
 		model, ok := fromLive(c)
@@ -318,7 +327,7 @@ func Merge(base router.Catalog, live []LiveModel, now time.Time) (*State, error)
 		models = place(models, model, heads)
 		added[model.ID] = time.Unix(c.Created, 0)
 	}
-	return &State{Catalog: router.Catalog{Models: models}, UpdatedAt: now, Added: added, Retired: retired}, nil
+	return &State{available: byID, Catalog: router.Catalog{Models: models}, UpdatedAt: now, Added: added, Retired: retired}, nil
 }
 
 // slugPattern is what an added model's ID may look like: it ends up in
@@ -351,8 +360,88 @@ func wanted(m LiveModel) bool {
 	return false
 }
 
-// fromLive builds a catalog entry from Polza's; false when its price can't
-// be read.
+func (c LiveModel) flexRoutes() []string {
+	var routes []string
+	for _, p := range c.Providers {
+		if strings.HasSuffix(p.Name, "/flex") {
+			routes = append(routes, p.Name)
+		}
+	}
+	return routes
+}
+
+// ResolveManual looks up metadata without promoting a model to the public list.
+func (s *State) ResolveManual(id string) (router.Model, bool) {
+	c, ok := s.available[id]
+	if !ok {
+		return router.Model{}, false
+	}
+	if c.Type == "video" {
+		return manualVideo(c)
+	}
+	if !wanted(c) {
+		return router.Model{}, false
+	}
+	m, ok := fromLive(c)
+	if ok {
+		m.Modes = []string{tierByPrice(m)}
+	}
+	return m, ok
+}
+
+// The existing video composer supports explicit choices and per-generation tiers.
+func manualVideo(c LiveModel) (router.Model, bool) {
+	if c.TopProvider == nil || c.TopProvider.Pricing.Currency != "RUB" || !contains(c.Endpoints, "/api/v1/media") {
+		return router.Model{}, false
+	}
+	var options router.VideoOptions
+	for _, field := range []struct {
+		raw json.RawMessage
+		out *[]string
+	}{{c.Parameters.Duration, &options.Durations}, {c.Parameters.Resolution, &options.Resolutions}, {c.Parameters.AspectRatio, &options.AspectRatios}} {
+		var choice struct {
+			Values []string `json:"values"`
+		}
+		if json.Unmarshal(field.raw, &choice) != nil || len(choice.Values) == 0 {
+			return router.Model{}, false
+		}
+		*field.out = choice.Values
+	}
+	var videos struct {
+		Max int `json:"max"`
+	}
+	if json.Unmarshal(c.Parameters.Videos, &videos) == nil {
+		options.MaxReferenceVideos = videos.Max
+	}
+	for _, t := range c.TopProvider.Pricing.Tiers {
+		cost, err := strconv.ParseFloat(t.CostRUB, 64)
+		if err != nil || !(cost > 0) || math.IsInf(cost, 0) {
+			return router.Model{}, false
+		}
+		when := map[string]string{}
+		for _, condition := range t.Conditions {
+			k, v, ok := strings.Cut(condition, "=")
+			if !ok {
+				return router.Model{}, false
+			}
+			when[k] = v
+		}
+		options.Prices = append(options.Prices, router.VideoPrice{When: when, RUB: cost})
+	}
+	if _, ok := options.PriceRUB(nil); !ok {
+		return router.Model{}, false
+	}
+	m := router.Model{Kind: router.KindVideo, APIModelID: c.ID, Video: &options, InputModalities: []string{"text"}, ManualOnly: true, Modes: []string{"max"}}
+	if c.Parameters.Images != nil {
+		m.MaxReferenceImages = c.Parameters.Images.Max
+		m.InputModalities = append(m.InputModalities, "image")
+	}
+	if videos.Max > 0 {
+		m.InputModalities = append(m.InputModalities, "video")
+	}
+	return m, true
+}
+
 func fromLive(c LiveModel) (router.Model, bool) {
 	vendor, slug, _ := strings.Cut(c.ID, "/")
 	if c.TopProvider == nil || !strings.EqualFold(c.TopProvider.Pricing.Currency, "RUB") {
@@ -360,8 +449,8 @@ func fromLive(c LiveModel) (router.Model, bool) {
 	}
 	tp := c.TopProvider
 	m := router.Model{
-		ID:          slug,
-		APIModelID:  c.ID,
+		ID:         slug,
+		APIModelID: c.ID, FlexRoutes: c.flexRoutes(),
 		DisplayName: displayName(c.Name),
 		Provider:    vendors[vendor],
 		ManualOnly:  true,

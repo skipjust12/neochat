@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"neochat/router"
-	"strings"
 )
 
 const maxPersonalSettingsBytes = 256 << 10
@@ -69,9 +68,11 @@ func applyModelPreference(m router.Model, p modelPreference) router.Model {
 	if p.URL != "" {
 		definition, err := normalizeCustomModel(customModel{Provider: m.Provider, URL: p.URL})
 		if err == nil {
-			m.APIModelID = definition.Handle
 			m.Unavailable = false
-			m.Poe = true
+			if m.ResolveAPIModelID() != definition.Handle {
+				m.FlexRoutes = nil
+			}
+			m.APIModelID = definition.Handle
 		}
 	}
 	if p.ContextWindow > 0 {
@@ -82,13 +83,10 @@ func applyModelPreference(m router.Model, p modelPreference) router.Model {
 	}
 	return m
 }
-func poeModelURL(m router.Model) string {
+func polzaModelURL(m router.Model) string {
 	handle := m.ResolveAPIModelID()
-	if _, tail, ok := strings.Cut(handle, "/"); ok {
-		handle = tail
-	}
-	if !poeHandlePattern.MatchString(handle) {
+	if !polzaHandlePattern.MatchString(handle) {
 		return ""
 	}
-	return fmt.Sprintf("https://poe.com/%s", handle)
+	return fmt.Sprintf("https://polza.ai/models/%s", handle)
 }

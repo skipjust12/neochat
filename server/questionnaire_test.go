@@ -127,7 +127,7 @@ func TestAskUserIsOfferedWithoutWebAndFixedWhenInvalid(t *testing.T) {
 	if done.Questionnaire == nil || done.Questionnaire.Questions[0].Text != "Имя?" || done.ResponseText != "" {
 		t.Fatalf("done = %q %+v", done.ResponseText, done.Questionnaire)
 	}
-	if names := toolNames(vendor.calls()[0]); len(names) != 1 || names[0] != "ask_user" {
+	if names := toolNames(vendor.calls()[0]); len(names) != 2 || names[0] != "ask_user" || names[1] != "subagent" {
 		t.Errorf("tools with web off = %v", names)
 	}
 }

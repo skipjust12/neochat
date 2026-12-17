@@ -2,6 +2,7 @@ package modelcatalog
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -287,5 +288,20 @@ func TestRefresh_TTLCooldownAndForce(t *testing.T) {
 	now = now.Add(time.Second)
 	if _, err := live.Refresh(ctx, false); err == nil || calls.Load() != 3 {
 		t.Fatalf("retry inside the cooldown: %v, %d calls", err, calls.Load())
+	}
+}
+
+func TestManualVideoMetadataIsNotListed(t *testing.T) {
+	var c LiveModel
+	if err := json.Unmarshal([]byte(`{"id":"google/example-video","type":"video","endpoints":["/api/v1/media"],"parameters":{"duration":{"values":["4","6"]},"aspect_ratio":{"values":["16:9"]},"resolution":{"values":["720p"]},"videos":{"max":1},"images":{"max":7}},"top_provider":{"pricing":{"currency":"RUB","tiers":[{"cost_rub":"50","conditions":[]},{"cost_rub":"25","conditions":["duration=4"]}]}}}`), &c); err != nil {
+		t.Fatal(err)
+	}
+	state := State{available: map[string]LiveModel{c.ID: c}}
+	m, ok := state.ResolveManual(c.ID)
+	if !ok || m.Video == nil || m.MaxReferenceImages != 7 || m.Video.MaxReferenceVideos != 1 || len(state.Catalog.Models) > 0 {
+		t.Fatal(m)
+	}
+	if rub, ok := m.Video.PriceRUB(map[string]string{"duration": "4"}); !ok || rub != 25 {
+		t.Fatal(rub)
 	}
 }

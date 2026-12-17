@@ -451,3 +451,39 @@ func TestPolzaClient_EncodesMultimodalParts(t *testing.T) {
 		t.Errorf("text part = %v", text)
 	}
 }
+
+func TestFlexSelectionAndIsolation(t *testing.T) {
+	c := NewPolzaClient("")
+	for _, stream := range []bool{false, true} {
+		ctx := WithFlexRoutes(context.Background(), "google/gemini-4-neon", []string{"google-ai-studio/flex"}, false)
+		policy := c.buildRequest(ctx, "google/gemini-4-neon", nil, stream).Provider
+		if policy == nil || len(policy.Ignore) != 1 || len(policy.Only) > 0 {
+			t.Fatal(policy)
+		}
+		if c.buildRequest(ctx, "perplexity/sonar-pro", nil, stream).Provider != nil {
+			t.Fatal("Flex leaked into helper")
+		}
+	}
+}
+func TestPolzaDoesNotCompleteTruncatedStream(t *testing.T) {
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintln(w, `data: {"choices":[{"delta":{"content":"partial"}}]}`)
+	}))
+	defer api.Close()
+	c := NewPolzaClient("key")
+	c.BaseURL = api.URL
+	ch, err := c.GenerateStream(context.Background(), "test", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	failed := false
+	for chunk := range ch {
+		if chunk.Done {
+			t.Fatal("truncated stream marked done")
+		}
+		failed = failed || chunk.Err != nil
+	}
+	if !failed {
+		t.Fatal("missing error")
+	}
+}

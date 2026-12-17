@@ -30,15 +30,10 @@ func functionToolsFromContext(ctx context.Context) []FunctionTool {
 	return tools
 }
 
-// WebPlugin enables Poe Responses built-in web search for this call.
-// Engine is retained for legacy transports; Poe chooses its own search engine.
-// MaxResults is enforced when NeoChat builds its result list.
+// WebPlugin enables the Polza web plugin for this request.
 type WebPlugin struct {
-	// PoeResponses selects the built-in tool on Poe Responses, even when
-	// ordinary chat uses Bot Query. Required only applies to this call.
-	PoeResponses bool
-	Required     bool
-	OnSearch     func()
+	Required bool
+	OnSearch func()
 
 	// Engine is "yandex" (Polza's own search, the default), or "native" /
 	// "exa" (run by the model's provider).

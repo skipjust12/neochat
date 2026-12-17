@@ -18,7 +18,7 @@
 <link rel="manifest" href="/assets/icons/manifest.json?v=2" />
 <link rel="stylesheet" href="/assets/fluid.css?v=38" />
 <link rel="stylesheet" href="/assets/model-manager.css?v=1">
-<script src="/assets/model-manager.js?v=1"></script>
+<script src="/assets/model-manager.js?v=2"></script>
 <script src="/assets/markdown/markdown-it.min.js?v=15.0.3"></script>
 <script src="/assets/markdown/texmath.js?v=1.0.0"></script>
 <script src="/assets/markdown/chat-markdown.js?v=1"></script>
@@ -366,7 +366,7 @@
                   </button>
                   <button class="vendor-row" data-vendor="spacexai" type="button">
                     <span class="vendor-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.469,8.776L16.512,23h-4.464L2.005,8.776H6.47zm-0.004,7.9l2.233,3.164L6.467,23H2l4.465,-6.324zM22,2.582V23h-3.659V7.764L22,2.582zM22,1l-9.952,14.095l-2.233,-3.163L17.533,1H22z" fill="currentColor" stroke="none"/></svg></span>
-                    <span class="vendor-name">SpaceXAI</span>
+                    <span class="vendor-name">SpaceXSI</span>
                   </button>
                   <button class="vendor-row" data-vendor="deepseek" type="button">
                     <span class="vendor-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" fill="currentColor" d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 0 1-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 0 0-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 0 1-.465.137 9.597 9.597 0 0 0-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 0 0 1.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 0 1 1.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 0 1 .415-.287.302.302 0 0 1 .2.288.306.306 0 0 1-.31.307.303.303 0 0 1-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 0 1-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 0 1 .016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 0 1-.254-.078.253.253 0 0 1-.114-.358c.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z"/></svg></span>
@@ -585,13 +585,21 @@
           </div>
         </div>
         <div class="set-sec">
+          <div class="set-sec-title">Inference</div>
+          <div class="set-row">
+            <label class="label soft" for="flexRouting">Flex</label>
+            <input id="flexRouting" type="checkbox" aria-describedby="flexNote">
+          </div>
+          <p class="set-note" id="flexNote">Use only Flex routes when supported. Responses can take longer. Turning this off excludes known Flex routes.</p>
+        </div>
+        <div class="set-sec">
           <div class="set-sec-title">Web search</div>
           <div class="set-row">
             <label class="label soft" for="searchProvider">Search provider</label>
             <span class="val">
               <select class="mini-select" id="searchProvider">
                 <option value="perplexity">Perplexity</option>
-                <option value="poe">Poe built-in</option>
+                <option value="polza">Polza built-in</option>
               </select>
             </span>
           </div>
@@ -613,10 +621,10 @@
         </div>
         <div class="set-sec" id="providerKeySec">
           <div class="set-sec-title"><svg class="lucide lucide-key-round" data-lucide-icon="key-round" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /><circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></svg>API key</div>
-          <p class="set-note">Your Poe API key. NeoChat sends it with each message to call the model you pick in Manual mode, so usage is billed to your Poe balance. It stays in this browser and is never stored on the server. <a href="https://poe.com/api_key" target="_blank" rel="noopener noreferrer">Get a Poe API key</a></p>
+          <p class="set-note">Your Polza API key. NeoChat sends it with each message to call the model you pick in Manual mode, so usage is billed to your Polza balance. It stays in this browser and is never stored on the server. <a href="https://polza.ai" target="_blank" rel="noopener noreferrer">Get a Polza API key</a></p>
           <form class="set-row provider-key-row" id="providerKeyForm" autocomplete="off">
-            <label class="label soft" for="providerKey">Poe key</label>
-            <span class="val"><input class="api-key-input" id="providerKey" type="password" autocomplete="off" spellcheck="false" placeholder="Poe API key…" maxlength="512" /><button class="link-btn" id="providerKeySave" type="submit">Save</button></span>
+            <label class="label soft" for="providerKey">Polza key</label>
+            <span class="val"><input class="api-key-input" id="providerKey" type="password" autocomplete="off" spellcheck="false" placeholder="Polza API key…" maxlength="512" /><button class="link-btn" id="providerKeySave" type="submit">Save</button></span>
           </form>
           <div class="set-row">
             <span class="label soft" id="providerKeyStatus" aria-live="polite">No key added yet.</span>
@@ -625,10 +633,10 @@
         </div>
         <div class="set-sec" id="imageKeySec">
           <div class="set-sec-title"><svg class="lucide lucide-image" data-lucide-icon="image" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>Image API</div>
-          <p class="set-note">An optional separate Poe API key for image and video models. Leave it empty to use your chat key. A separate key lets you track media usage apart from chat. It stays in this browser and is never stored on the server.</p>
+          <p class="set-note">An optional separate Polza API key for image and video models. Leave it empty to use your chat key. A separate key lets you track media usage apart from chat. It stays in this browser and is never stored on the server.</p>
           <form class="set-row provider-key-row" id="imageKeyForm" autocomplete="off">
             <label class="label soft" for="imageKey">Image API key</label>
-            <span class="val"><input class="api-key-input" id="imageKey" type="password" autocomplete="off" spellcheck="false" placeholder="Poe API key…" maxlength="512" /><button class="link-btn" type="submit">Save</button></span>
+            <span class="val"><input class="api-key-input" id="imageKey" type="password" autocomplete="off" spellcheck="false" placeholder="Polza API key…" maxlength="512" /><button class="link-btn" type="submit">Save</button></span>
           </form>
           <div class="set-row">
             <span class="label soft" id="imageKeyStatus" aria-live="polite">No key added yet.</span>
@@ -674,24 +682,24 @@
       </section>
 
       <section class="settings-pane" data-pane="usage" role="tabpanel" aria-label="Usage">
-        <h3 class="pane-heading">Usage</h3><p class="pane-description">What's left on your Poe balance.</p>
+        <h3 class="pane-heading">Usage</h3><p class="pane-description">What's left on your Polza balance.</p>
         <div class="set-sec">
           <div class="set-sec-title"><svg class="lucide lucide-chart-no-axes-column" data-lucide-icon="chart-no-axes-column" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21v-6" /><path d="M12 21V3" /><path d="M19 21V9" /></svg>Balance</div>
           <div class="usage usage-single">
-            <div class="usage-item"><span class="usage-figure"><strong id="balanceAmount">—</strong><span>Poe balance</span></span></div>
+            <div class="usage-item"><span class="usage-figure"><strong id="balanceAmount">—</strong><span>Polza balance</span></span></div>
           </div>
-          <p class="set-note" id="balanceNote" style="margin-top:22px">The balance behind the Poe key in Account.</p>
+          <p class="set-note" id="balanceNote" style="margin-top:22px">The balance behind the Polza key in Account.</p>
         </div>
         <div class="set-sec">
           <div class="set-sec-title"><svg class="lucide lucide-bell" data-lucide-icon="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg>Low balance alerts</div>
           <p class="set-note">A note above the message box when the balance gets close to running out, and when it does. Sending is never blocked. Leave a field empty to turn that note off.</p>
           <div class="set-row">
             <label class="label soft" for="balanceWarnAt">Low balance approaching below</label>
-            <span class="val"><span class="balance-field"><input class="balance-input" id="balanceWarnAt" type="number" min="0" step="10" inputmode="decimal" value="10000" /><span aria-hidden="true">points</span></span></span>
+            <span class="val"><span class="balance-field"><input class="balance-input" id="balanceWarnAt" type="number" min="0" step="10" inputmode="decimal" value="100" /><span aria-hidden="true">₽</span></span></span>
           </div>
           <div class="set-row">
             <label class="label soft" for="balanceLowAt">Low balance below</label>
-            <span class="val"><span class="balance-field"><input class="balance-input" id="balanceLowAt" type="number" min="0" step="10" inputmode="decimal" value="1000" /><span aria-hidden="true">points</span></span></span>
+            <span class="val"><span class="balance-field"><input class="balance-input" id="balanceLowAt" type="number" min="0" step="10" inputmode="decimal" value="20" /><span aria-hidden="true">₽</span></span></span>
           </div>
         </div>
       </section>
@@ -874,7 +882,7 @@
       const visible=document.getElementById('mode-manual').checked;
       const data=window.NeoChatModels&&window.NeoChatModels.current();
       const model=(data&&data.models||[]).find(model=>model.id===manualState.dataset.modelId);
-      reasoningEffort.title=model&&!model.reasoning_control&&!model.kind?'This model receives effort as an answer preference. Poe does not expose a direct reasoning control for it.':'';
+      reasoningEffort.title=model&&!model.reasoning_control&&!model.kind?'This model receives effort as an answer preference. Polza does not expose a direct reasoning control for it.':'';
       reasoningEffort.hidden=!visible;
       reasoningEffort.toggleAttribute('inert',!visible);
       reasoningEffort.setAttribute('aria-hidden',visible?'false':'true');
@@ -1093,10 +1101,10 @@
 
     /* ---------- model list ---------- */
     // The rows come from GET /models (server/models.go), which follows
-    // Poe's public metadata: new models join their vendor's list.
-    // Unlisted curated bots remain selectable as Unstable. The last list is kept in this browser so
+    // Polza's public metadata: new models join their vendor's list.
+    // The last list is kept in this browser so
     // the picker is filled before the server answers.
-    const MODELS_CACHE='neochat-models-poe-v2';
+    const MODELS_CACHE='neochat-models-polza-v3';
     const tierNames={max:'Max',thinking:'Thinking',instant:'Instant'};
     const modelIcons={};
     document.getElementById('modelIcons').content.querySelectorAll('[data-provider]').forEach(function(icon){
@@ -1128,8 +1136,9 @@
       row.dataset.model=model.name;
       row.dataset.modelId=model.id;
       row.dataset.inputs=(Array.isArray(model.inputs)&&model.inputs.length?model.inputs:['text']).join(',');
+      if(model.flex)row.dataset.flex='true';
       if(model.kind)row.dataset.kind=model.kind;
-      if(model.unavailable){row.disabled=true;row.setAttribute('aria-disabled','true');row.dataset.unavailable='Not available through Poe (N/A).';row.style.opacity='0.45';}
+      if(model.unavailable){row.disabled=true;row.setAttribute('aria-disabled','true');row.dataset.unavailable='Not available through Polza (N/A).';row.style.opacity='0.45';}
       if(model.kind==='video'&&model.video){
         row.dataset.maxReferences=String(model.max_references||0);
         row.dataset.maxVideos=String(model.video.max_reference_videos||0);
@@ -1159,7 +1168,7 @@
       }
       const tier=document.createElement('span');
       tier.className='model-tier is-solo';
-      tier.textContent=(tierNames[model.tier]||'Instant')+(model.kind==='image'?'/image':model.kind==='video'?'/video':'')+' tier';
+      tier.textContent=(tierNames[model.tier]||'Instant')+(model.kind==='image'?'/image':model.kind==='video'?'/video':'')+' tier'+(model.flex?' · Flex available':'');
       if(!model.unavailable)copy.append(tier);
       row.append(symbol,copy);
       return row;
@@ -1202,7 +1211,7 @@
     }
     panel.querySelectorAll('.model-row').forEach(function(row){row.disabled=true});
     try{const cached=JSON.parse(localStorage.getItem(MODELS_CACHE)||'null');if(cached){publicModels=cached;renderModels(cached)}}catch(error){}
-    // Opening the app brings the list up to date; the server asks Poe at
+    // Opening the app brings the list up to date; the server asks Polza at
     // most every few minutes however often this runs.
     fetch('/models',{credentials:'same-origin'}).then(function(response){
       return response.ok?response.json():null;
@@ -1283,7 +1292,7 @@
     });
 
     /* ---------- low balance ---------- */
-    // A note above the message box once the Poe balance behind the chat
+    // A note above the message box once the Polza balance behind the chat
     // key nears or passes the thresholds set in Usage. Sending is never
     // blocked. The balance is asked when the app opens, a moment after
     // each answer, when the key changes, and when the app comes back after
@@ -1298,10 +1307,10 @@
       const value=Number(raw);
       return raw!==''&&Number.isFinite(value)&&value>=0?value:null;
     }
-    // Poe reports the current point balance directly.
+    // Polza reports the available balance in rubles directly.
     function noteBalance(data){
-      const points=Number(data&&data.current_point_balance);
-      knownBalance=Number.isFinite(points)?points:null;
+      const rubles=Number(data&&data.available_rub);
+      knownBalance=Number.isFinite(rubles)?rubles:null;
       balanceCheckedAt=Date.now();
       renderBalanceBanner();
     }
@@ -1329,7 +1338,7 @@
         noteBalance(await response.json());
       }catch(error){}
     }
-    // After an answer Poe needs a moment to charge for it.
+    // After an answer Polza needs a moment to charge for it.
     function scheduleBalanceCheck(){
       clearTimeout(balanceTimer);
       balanceTimer=setTimeout(refreshBalance,2500);
@@ -1343,21 +1352,21 @@
     });
 
     /* ---------- usage bars ---------- */
-    // The Poe balance behind the chat key, asked fresh each time the
+    // The Polza balance behind the chat key, asked fresh each time the
     // tab opens (through the server: the page may only talk to it).
     async function runUsage(){
       const amount=document.getElementById('balanceAmount');
       const note=document.getElementById('balanceNote');
       const key=providerKey();
-      if(!key){amount.textContent='—';note.textContent='Add your Poe key in Account to see the balance.';return}
+      if(!key){amount.textContent='—';note.textContent='Add your Polza key in Account to see the balance.';return}
       amount.textContent='…';
       try{
         const response=await apiFetch('/account/balance',{headers:{'X-Provider-Key':key}});
         if(!response.ok)throw new Error((await response.text()).trim()||'Could not load the balance.');
         const data=await response.json();
         noteBalance(data);
-        amount.textContent=new Intl.NumberFormat('en-US').format(data.current_point_balance)+' points';
-        note.textContent='The balance behind the Poe API key in Account.';
+        amount.textContent=new Intl.NumberFormat('en-US').format(data.available_rub)+' ₽';
+        note.textContent='The balance behind the Polza API key in Account.';
       }catch(error){amount.textContent='—';note.textContent=error.message}
     }
 
@@ -1623,12 +1632,12 @@
     const signedInHintKey='neochat-signed-in';
     // Older builds persisted the open chat and in-flight request here.
     try{localStorage.removeItem('neochat-current-conversation');localStorage.removeItem('neochat-active-stream')}catch(error){}
-    // The user's own Poe key (Settings -> Account). Sent per request
+    // The user's own Polza key (Settings -> Account). Sent per request
     // as X-Provider-Key; the server never stores it.
-    const providerKeyStorageKey='neochat-poe-provider-key-v1';
+    const providerKeyStorageKey='neochat-polza-provider-key-v1';
     // The separate key for image models (Settings -> Account -> Image API),
     // sent as X-Image-Key only with requests to an image model.
-    const imageKeyStorageKey='neochat-poe-image-key-v1';
+    const imageKeyStorageKey='neochat-polza-image-key-v1';
     const providerKeyForm=document.getElementById('providerKeyForm');
     const providerKeyField=document.getElementById('providerKey');
     const providerKeyStatus=document.getElementById('providerKeyStatus');
@@ -1702,7 +1711,7 @@
     function imageKey(){return storedValue(localStorage,imageKeyStorageKey).trim()||providerKey()}
     function maskedProviderKey(key){return key.length>12?key.slice(0,6)+'…'+key.slice(-4):'••••'}
 
-    // A key kept in this browser (Settings -> Account): the Poe key for
+    // A key kept in this browser (Settings -> Account): the Polza key for
     // chat, and the separate one for image models. Both work the same way.
     function keySetting(storageKey,form,field,status,remove,name){
       function render(){
@@ -1710,13 +1719,13 @@
         status.textContent=key?'Saved: '+maskedProviderKey(key):'No key added yet.';
         remove.hidden=!key;
         field.value='';
-        field.placeholder=key?maskedProviderKey(key):'Poe API key…';
+        field.placeholder=key?maskedProviderKey(key):'Polza API key…';
       }
       form.addEventListener('submit',function(event){
         event.preventDefault();
         const key=field.value.trim();
         if(!key){toast('Paste your '+name+' first.');return}
-        if(/\s/.test(key)){toast('That key contains spaces — copy it again from poe.com/api_key.');return}
+        if(/\s/.test(key)){toast('That key contains spaces — copy it again from polza.ai.');return}
         storeValue(localStorage,storageKey,key);
         render();
         document.dispatchEvent(new CustomEvent('key:change',{detail:storageKey}));
@@ -1731,7 +1740,7 @@
       render();
       return render;
     }
-    const renderProviderKey=keySetting(providerKeyStorageKey,providerKeyForm,providerKeyField,providerKeyStatus,providerKeyRemove,'Poe key');
+    const renderProviderKey=keySetting(providerKeyStorageKey,providerKeyForm,providerKeyField,providerKeyStatus,providerKeyRemove,'Polza key');
     const renderImageKey=keySetting(imageKeyStorageKey,document.getElementById('imageKeyForm'),document.getElementById('imageKey'),document.getElementById('imageKeyStatus'),document.getElementById('imageKeyRemove'),'Image API key');
 
     function modelRow(modelID){
@@ -1750,7 +1759,7 @@
     // A video model (Gemini Omni) is asked for a length, a quality and a
     // shape. Once one is picked, a pill next to the model shows them and
     // opens a small panel to change them, with what the clip costs on the
-    // Image API key. Poe reports charges in points. The choice is
+    // Image API key. Polza reports charges in rubles. The choice is
     // kept per model in this browser. With a video attached the model edits
     // it instead, and picks the length itself.
     const videoSettings=(function(){
@@ -1838,7 +1847,7 @@
         extra.textContent=' · '+valueLabel('resolution',choice.resolution);
         label.append(main,extra);
         trigger.title='Video: '+(editing?'edit the attached clip':valueLabel('duration',choice.duration))+', '+valueLabel('resolution',choice.resolution)+', '+choice.aspect_ratio;
-        note.textContent=(editing?'Edits the attached video (its first 10 seconds); the model picks the length. ':'')+'Billed by Poe in points.';
+        note.textContent=(editing?'Edits the attached video (its first 10 seconds); the model picks the length. ':'')+'Billed by Polza in rubles.';
       }
       function choose(key,value){
         if(!model)return;
@@ -1941,6 +1950,10 @@
       const instructions=document.getElementById('instructions').value.trim();
       if(instructions)request.instructions=instructions;
       if(request.requested_mode==='manual')request.manual_model_id=document.getElementById('manualState').dataset.modelId||'';
+      if(request.manual_model_id&&document.getElementById('flexRouting').checked){
+        const selected=document.querySelector('.model-row[data-model-id="'+CSS.escape(request.manual_model_id)+'"]');
+        if(selected&&selected.dataset.flex==='true')request.flex=true;
+      }
       const video=request.manual_model_id?videoSettings.request(request.manual_model_id):null;
       if(video)request.video=video;
       return request;
@@ -1959,7 +1972,7 @@
         return true;
       }
       if(!providerKey()){
-        toast('Add your Poe API key in Settings → Account.');
+        toast('Add your Polza API key in Settings → Account.');
         if(window.openSettings)window.openSettings('account');
         return false;
       }
@@ -2045,7 +2058,7 @@
       try{const response=await apiFetch('/account/models',{});if(response.ok){const data=await response.json();if(generation===customModelsGeneration)applyCustomModels(data)}}catch(error){}
     }
 
-    // Settings -> General -> Refresh models list: the server checks Poe
+    // Settings -> General -> Refresh models list: the server checks Polza
     // right away (and holds back repeats within half a minute).
     const refreshModelsButton=document.getElementById('refreshModels');
     const modelsUpdated=document.getElementById('modelsUpdated');
@@ -2629,7 +2642,7 @@
     }
     // Terminal steps: a command (run_command) or a script the model wrote
     // and ran (run_script) on the server.
-    const terminalTools=['run_command','run_script','send_file','show_image','view_image','read_file','write_file','list_dir','mcp'];
+    const terminalTools=['subagent','run_command','run_script','send_file','show_image','view_image','read_file','write_file','list_dir','mcp'];
     function isTerminalStep(step){
       return Boolean(step&&terminalTools.indexOf(step.tool)>-1);
     }
@@ -2643,6 +2656,7 @@
     }
     // What a running terminal step is doing, for the block's label.
     function terminalLiveLabel(step){
+      if(step.tool==='subagent')return 'Consulting a subagent';
       if(step.approval==='pending')return 'Waiting for your approval';
       if(step.tool==='view_image')return 'Inspecting an image';
       if(step.tool==='show_image')return 'Showing an image';
@@ -2662,6 +2676,7 @@
     }
     // A finished terminal step, in the past tense.
     function terminalDoneLabel(step){
+      if(step.tool==='subagent')return step.error?'Subagent failed':'Consulted a subagent';
       if(step.error==='denied'){
         return {run_command:'Denied a command',run_script:'Denied a script',write_file:'Denied writing '+shortPath(step.title),mcp:'Denied '+(step.title||'an MCP action')}[step.tool]||'Denied';
       }
@@ -5092,7 +5107,7 @@
       document.getElementById('attachBtn').click();
       if(sending){toast('Wait for the current response.');return}
       if(activeChatIncognito||!conversationID){toast('Compact works on a saved chat with a few messages in it.');return}
-      if(!providerKey()){toast('Add your Poe API key in Settings → Account.');return}
+      if(!providerKey()){toast('Add your Polza API key in Settings → Account.');return}
       const yes=await askYesNo('Compact this chat?','GPT-6 Luna will summarize the conversation so far, except the last exchange. Later answers use that summary instead of the full history: cheaper and faster, but they may miss fine details. The messages stay on screen.','Compact');
       if(!yes)return;
       const id=conversationID;
@@ -5333,7 +5348,7 @@
 
     document.getElementById('logOut').addEventListener('click',function(){
       document.getElementById('settingsClose').click();
-      // Logging out on this device forgets the Poe keys too.
+      // Logging out on this device forgets the Polza keys too.
       storeValue(localStorage,providerKeyStorageKey,'');
       storeValue(localStorage,imageKeyStorageKey,'');
       renderProviderKey();
@@ -6995,6 +7010,7 @@
     const instructions=document.getElementById('instructions');
     const language=document.getElementById('language');
     const responseFont=document.getElementById('responseFont');
+    const flexRouting=document.getElementById('flexRouting');
     const searchProvider=document.getElementById('searchProvider');
     const themeSeg=document.getElementById('themeSeg');
     const toneWrap=document.getElementById('toneWrap');
@@ -7007,7 +7023,7 @@
     function loadPreferences(){
       try{return JSON.parse(localStorage.getItem(storageKey)||'{}')}catch(error){return {}}
     }
-    // A low-balance threshold in Poe points, or null when the field is empty.
+    // A low-balance threshold in rubles, or null when the field is empty.
     function thresholdValue(id){
       const raw=document.getElementById(id).value.trim();
       const value=Number(raw);
@@ -7028,11 +7044,12 @@
         manualModelId:manualState.dataset.modelId||'',
         reasoningEffort:Math.round(Number(reasoningRange.value)),
         webSearch:webSearchState.textContent.trim(),
+        flexRouting:flexRouting.checked,
         searchProvider:searchProvider.value,
         extendedThinking:document.getElementById('thinkingState').textContent.trim()!=='Off',
         executeOn:document.getElementById('executeOnState').textContent.trim(),
         approval:document.getElementById('approvalState').textContent.trim()==='Allow all'?'allow':'ask',
-        balanceUnit:'poe_points',
+        balanceUnit:'polza_rub',
         balanceWarnAt:thresholdValue('balanceWarnAt'),
         balanceLowAt:thresholdValue('balanceLowAt')
       };
@@ -7062,7 +7079,8 @@
 
     function applyPreferencesNow(preferences){
     applyResponseFont(preferences.responseFont);
-    searchProvider.value=preferences.searchProvider==='poe'?'poe':'perplexity';
+    flexRouting.checked=preferences.flexRouting===true;
+    searchProvider.value=preferences.searchProvider==='polza'?'polza':'perplexity';
     if(typeof preferences.displayName==='string'){
       displayName.value=preferences.displayName;
       displayName.dispatchEvent(new Event('input'));
@@ -7102,7 +7120,7 @@
       reasoningRange.dispatchEvent(new Event('input'));
     }
     ['balanceWarnAt','balanceLowAt'].forEach(function(id){
-      if(preferences.balanceUnit!=='poe_points')return;
+      if(preferences.balanceUnit!=='polza_rub')return;
       if(preferences[id]===null)document.getElementById(id).value='';
       else if(Number.isFinite(preferences[id]))document.getElementById(id).value=String(preferences[id]);
     });
@@ -7134,6 +7152,7 @@
     reasoningRange.addEventListener('input',savePreferences);
     reasoningRange.addEventListener('effort:change',savePreferences);
     webSearchRow.addEventListener('click',savePreferences);
+    flexRouting.addEventListener('change',savePreferences);
     searchProvider.addEventListener('change',savePreferences);
     document.getElementById('thinkingRow').addEventListener('click',savePreferences);
     document.addEventListener('preferences:save',savePreferences);

@@ -1,1121 +1,2547 @@
 {
   "models": [
     {
-      "id": "claude-fable-5.1",
-      "api_model_id": "anthropic/claude-fable-5.1",
-      "display_name": "Claude Fable 5.1",
-      "description": "Most powerful Anthropic model",
-      "provider": "anthropic",
-      "input_modalities": ["text", "image", "file"],
+      "id": "gpt-6.3-astra",
+      "api_model_id": "openai/gpt-6.3-astra",
+      "display_name": "GPT-6.3 Astra",
+      "provider": "openai",
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["max"],
+      "modes": [
+        "max"
+      ],
       "manual_only": true,
-      "reasoning": "adaptive",
-      "cost_input_per_mtok": 10.0,
-      "cost_output_per_mtok": 50.0,
-      "context_window": 1000000,
-      "supports_modality": ["text", "code", "image"],
+      "context_window": 1050000,
+      "max_output_tokens": 16000,
+      "reasoning": "effort",
+      "cost_input_per_mtok": 5.694468,
+      "cost_output_per_mtok": 28.472341,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.94, "writing": 1.0, "frontend": 0.96, "software_engineering": 0.92, "data_analysis": 0.9, "math": 0.88, "research": 0.94, "reasoning": 0.95, "knowledge": 0.94, "translation": 0.98, "vision": 0.94, "image_generation": 0.35},
-      "task_intent_scores": {"answer": 0.94, "generate": 1.0, "edit": 1.0, "debug": 0.91, "review": 0.95, "explain": 0.96, "summarize": 0.98, "compare": 0.96, "plan": 0.94, "extract": 0.92, "classify": 0.91, "transform": 0.99}
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.98,
+        "writing": 0.96,
+        "frontend": 0.99,
+        "software_engineering": 1.0,
+        "data_analysis": 0.99,
+        "math": 0.99,
+        "research": 0.98,
+        "reasoning": 1.0,
+        "knowledge": 0.98,
+        "translation": 0.96,
+        "vision": 0.98,
+        "image_generation": 0.35
+      },
+      "task_intent_scores": {
+        "answer": 0.98,
+        "generate": 1.0,
+        "edit": 0.97,
+        "debug": 1.0,
+        "review": 1.0,
+        "explain": 0.99,
+        "summarize": 0.97,
+        "compare": 0.99,
+        "plan": 1.0,
+        "extract": 0.98,
+        "classify": 0.98,
+        "transform": 0.98
+      },
+      "cost_cache_read_per_mtok": 0.2847234
     },
     {
-      "id": "claude-opus-5.5",
-      "api_model_id": "anthropic/claude-opus-5.5",
-      "display_name": "Claude Opus 5.5",
-      "description": "For complex tasks",
-      "provider": "anthropic",
-      "input_modalities": ["text", "image", "file"],
+      "id": "gpt-6.2-astra-pro",
+      "api_model_id": "openai/gpt-6.2-astra-pro",
+      "display_name": "GPT-6.2 Astra Pro",
+      "provider": "openai",
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["max"],
+      "modes": [
+        "max"
+      ],
       "manual_only": true,
-      "reasoning": "adaptive",
-      "cost_input_per_mtok": 4.0,
-      "cost_output_per_mtok": 20.0,
-      "context_window": 1000000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
+      "context_window": 1050000,
       "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.96, "writing": 0.96, "frontend": 0.94, "software_engineering": 0.94, "data_analysis": 0.94, "math": 0.94, "research": 0.96, "reasoning": 0.98, "knowledge": 0.96, "translation": 0.96, "vision": 0.95, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.96, "generate": 0.95, "edit": 0.97, "debug": 0.95, "review": 0.97, "explain": 0.97, "summarize": 0.97, "compare": 0.98, "plan": 0.98, "extract": 0.94, "classify": 0.94, "transform": 0.96}
+      "reasoning": "effort",
+      "cost_input_per_mtok": 8.313924,
+      "cost_output_per_mtok": 41.569618,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.98,
+        "writing": 0.96,
+        "frontend": 0.99,
+        "software_engineering": 1.0,
+        "data_analysis": 0.99,
+        "math": 0.99,
+        "research": 0.98,
+        "reasoning": 1.0,
+        "knowledge": 0.98,
+        "translation": 0.96,
+        "vision": 0.98,
+        "image_generation": 0.35
+      },
+      "task_intent_scores": {
+        "answer": 0.98,
+        "generate": 1.0,
+        "edit": 0.97,
+        "debug": 1.0,
+        "review": 1.0,
+        "explain": 0.99,
+        "summarize": 0.97,
+        "compare": 0.99,
+        "plan": 1.0,
+        "extract": 0.98,
+        "classify": 0.98,
+        "transform": 0.98
+      },
+      "cost_cache_read_per_mtok": 0.4156962,
+      "cost_cache_write_per_mtok": 10.3924044
     },
     {
-      "id": "claude-sonnet-5.5",
-      "api_model_id": "anthropic/claude-sonnet-5.5",
-      "display_name": "Claude Sonnet 5.5",
-      "description": "Balanced for everyday work",
-      "provider": "anthropic",
-      "input_modalities": ["text", "image", "file"],
+      "id": "gpt-6.2-astra",
+      "api_model_id": "openai/gpt-6.2-astra",
+      "display_name": "GPT-6.2 Astra",
+      "provider": "openai",
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["thinking"],
+      "modes": [
+        "max"
+      ],
       "manual_only": true,
-      "reasoning": "adaptive",
-      "cost_input_per_mtok": 2.0,
-      "cost_output_per_mtok": 10.0,
-      "context_window": 1000000,
-      "supports_modality": ["text", "code", "image"],
+      "context_window": 1050000,
+      "max_output_tokens": 128000,
+      "reasoning": "effort",
+      "cost_input_per_mtok": 8.313924,
+      "cost_output_per_mtok": 41.569618,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.92, "writing": 0.97, "frontend": 0.96, "software_engineering": 0.94, "data_analysis": 0.9, "math": 0.88, "research": 0.92, "reasoning": 0.94, "knowledge": 0.92, "translation": 0.94, "vision": 0.92, "image_generation": 0.25},
-      "task_intent_scores": {"answer": 0.92, "generate": 0.95, "edit": 0.97, "debug": 0.93, "review": 0.95, "explain": 0.94, "summarize": 0.96, "compare": 0.93, "plan": 0.93, "extract": 0.91, "classify": 0.9, "transform": 0.95}
-    },
-    {
-      "id": "claude-haiku-4-5",
-      "api_model_id": "anthropic/claude-haiku-4.5",
-      "display_name": "Claude Haiku 4.5",
-      "description": "Fast and quick responses",
-      "provider": "anthropic",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": false,
-      "modes": ["instant"],
-      "cost_input_per_mtok": 0.4286,
-      "cost_output_per_mtok": 0.4286,
-      "context_window": 200000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": ["web_search", "code_execution"],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.8, "writing": 0.86, "frontend": 0.8, "software_engineering": 0.79, "data_analysis": 0.75, "math": 0.72, "research": 0.77, "reasoning": 0.76, "knowledge": 0.81, "translation": 0.84, "vision": 0.78, "image_generation": 0.2},
-      "task_intent_scores": {"answer": 0.8, "generate": 0.79, "edit": 0.86, "debug": 0.76, "review": 0.78, "explain": 0.82, "summarize": 0.86, "compare": 0.79, "plan": 0.75, "extract": 0.84, "classify": 0.83, "transform": 0.84}
-    },
-    {
-      "id": "claude-fable-5",
-      "api_model_id": "anthropic/claude-fable-5",
-      "display_name": "Claude Fable 5",
-      "provider": "anthropic",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["max"],
-      "legacy": true,
-      "reasoning": "adaptive",
-      "cost_input_per_mtok": 10.0,
-      "cost_output_per_mtok": 50.0,
-      "context_window": 1000000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": ["web_search", "code_execution"],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.94, "writing": 1.0, "frontend": 0.96, "software_engineering": 0.92, "data_analysis": 0.9, "math": 0.88, "research": 0.94, "reasoning": 0.95, "knowledge": 0.94, "translation": 0.98, "vision": 0.94, "image_generation": 0.35},
-      "task_intent_scores": {"answer": 0.94, "generate": 1.0, "edit": 1.0, "debug": 0.91, "review": 0.95, "explain": 0.96, "summarize": 0.98, "compare": 0.96, "plan": 0.94, "extract": 0.92, "classify": 0.91, "transform": 0.99}
-    },
-    {
-      "id": "claude-opus-5",
-      "api_model_id": "anthropic/claude-opus-5",
-      "display_name": "Claude Opus 5",
-      "provider": "anthropic",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["max"],
-      "legacy": true,
-      "reasoning": "adaptive",
-      "cost_input_per_mtok": 5.0,
-      "cost_output_per_mtok": 25.0,
-      "context_window": 1000000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": ["web_search", "code_execution"],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.96, "writing": 0.96, "frontend": 0.94, "software_engineering": 0.94, "data_analysis": 0.94, "math": 0.94, "research": 0.96, "reasoning": 0.98, "knowledge": 0.96, "translation": 0.96, "vision": 0.95, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.96, "generate": 0.95, "edit": 0.97, "debug": 0.95, "review": 0.97, "explain": 0.97, "summarize": 0.97, "compare": 0.98, "plan": 0.98, "extract": 0.94, "classify": 0.94, "transform": 0.96}
-    },
-    {
-      "id": "claude-sonnet-5",
-      "api_model_id": "anthropic/claude-sonnet-5",
-      "display_name": "Claude Sonnet 5",
-      "provider": "anthropic",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["thinking"],
-      "legacy": true,
-      "reasoning": "adaptive",
-      "cost_input_per_mtok": 2.0,
-      "cost_output_per_mtok": 10.0,
-      "context_window": 1000000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": ["web_search", "code_execution"],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.92, "writing": 0.97, "frontend": 0.96, "software_engineering": 0.94, "data_analysis": 0.9, "math": 0.88, "research": 0.92, "reasoning": 0.94, "knowledge": 0.92, "translation": 0.94, "vision": 0.92, "image_generation": 0.25},
-      "task_intent_scores": {"answer": 0.92, "generate": 0.95, "edit": 0.97, "debug": 0.93, "review": 0.95, "explain": 0.94, "summarize": 0.96, "compare": 0.93, "plan": 0.93, "extract": 0.91, "classify": 0.9, "transform": 0.95}
-    },
-    {
-      "id": "claude-opus-4.8",
-      "api_model_id": "anthropic/claude-opus-4.8",
-      "display_name": "Claude Opus 4.8",
-      "provider": "anthropic",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["max"],
-      "manual_only": true,
-      "legacy": true,
-      "reasoning": "adaptive",
-      "cost_input_per_mtok": 5.0,
-      "cost_output_per_mtok": 25.0,
-      "context_window": 1000000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.96, "writing": 0.96, "frontend": 0.94, "software_engineering": 0.94, "data_analysis": 0.94, "math": 0.94, "research": 0.96, "reasoning": 0.98, "knowledge": 0.96, "translation": 0.96, "vision": 0.95, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.96, "generate": 0.95, "edit": 0.97, "debug": 0.95, "review": 0.97, "explain": 0.97, "summarize": 0.97, "compare": 0.98, "plan": 0.98, "extract": 0.94, "classify": 0.94, "transform": 0.96}
-    },
-    {
-      "id": "claude-opus-4.7",
-      "api_model_id": "anthropic/claude-opus-4.7",
-      "display_name": "Claude Opus 4.7",
-      "provider": "anthropic",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["max"],
-      "manual_only": true,
-      "legacy": true,
-      "reasoning": "adaptive",
-      "cost_input_per_mtok": 5.0,
-      "cost_output_per_mtok": 25.0,
-      "context_window": 1000000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.96, "writing": 0.96, "frontend": 0.94, "software_engineering": 0.94, "data_analysis": 0.94, "math": 0.94, "research": 0.96, "reasoning": 0.98, "knowledge": 0.96, "translation": 0.96, "vision": 0.95, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.96, "generate": 0.95, "edit": 0.97, "debug": 0.95, "review": 0.97, "explain": 0.97, "summarize": 0.97, "compare": 0.98, "plan": 0.98, "extract": 0.94, "classify": 0.94, "transform": 0.96}
-    },
-    {
-      "id": "claude-sonnet-4.6",
-      "api_model_id": "anthropic/claude-sonnet-4.6",
-      "display_name": "Claude Sonnet 4.6",
-      "provider": "anthropic",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": false,
-      "modes": ["thinking"],
-      "manual_only": true,
-      "legacy": true,
-      "cost_input_per_mtok": 0.6429,
-      "cost_output_per_mtok": 0.6429,
-      "context_window": 200000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.92, "writing": 0.97, "frontend": 0.96, "software_engineering": 0.94, "data_analysis": 0.9, "math": 0.88, "research": 0.92, "reasoning": 0.94, "knowledge": 0.92, "translation": 0.94, "vision": 0.92, "image_generation": 0.25},
-      "task_intent_scores": {"answer": 0.92, "generate": 0.95, "edit": 0.97, "debug": 0.93, "review": 0.95, "explain": 0.94, "summarize": 0.96, "compare": 0.93, "plan": 0.93, "extract": 0.91, "classify": 0.9, "transform": 0.95}
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.98,
+        "writing": 0.96,
+        "frontend": 0.99,
+        "software_engineering": 1.0,
+        "data_analysis": 0.99,
+        "math": 0.99,
+        "research": 0.98,
+        "reasoning": 1.0,
+        "knowledge": 0.98,
+        "translation": 0.96,
+        "vision": 0.98,
+        "image_generation": 0.35
+      },
+      "task_intent_scores": {
+        "answer": 0.98,
+        "generate": 1.0,
+        "edit": 0.97,
+        "debug": 1.0,
+        "review": 1.0,
+        "explain": 0.99,
+        "summarize": 0.97,
+        "compare": 0.99,
+        "plan": 1.0,
+        "extract": 0.98,
+        "classify": 0.98,
+        "transform": 0.98
+      },
+      "cost_cache_read_per_mtok": 0.4156962,
+      "cost_cache_write_per_mtok": 10.3924044
     },
     {
       "id": "gpt-6-astra-pro",
       "api_model_id": "openai/gpt-6-astra-pro",
       "display_name": "GPT-6 Astra Pro",
-      "description": "Astra with extra compute",
       "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["max"],
+      "modes": [
+        "max"
+      ],
       "manual_only": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 5.0,
-      "cost_output_per_mtok": 25.0,
       "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
       "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.98, "writing": 0.96, "frontend": 0.99, "software_engineering": 1.0, "data_analysis": 0.99, "math": 0.99, "research": 0.98, "reasoning": 1.0, "knowledge": 0.98, "translation": 0.96, "vision": 0.98, "image_generation": 0.35},
-      "task_intent_scores": {"answer": 0.98, "generate": 1.0, "edit": 0.97, "debug": 1.0, "review": 1.0, "explain": 0.99, "summarize": 0.97, "compare": 0.99, "plan": 1.0, "extract": 0.98, "classify": 0.98, "transform": 0.98}
+      "reasoning": "effort",
+      "cost_input_per_mtok": 5.374154,
+      "cost_output_per_mtok": 26.870772,
+      "flex_routes": [
+        "openai/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.98,
+        "writing": 0.96,
+        "frontend": 0.99,
+        "software_engineering": 1.0,
+        "data_analysis": 0.99,
+        "math": 0.99,
+        "research": 0.98,
+        "reasoning": 1.0,
+        "knowledge": 0.98,
+        "translation": 0.96,
+        "vision": 0.98,
+        "image_generation": 0.35
+      },
+      "task_intent_scores": {
+        "answer": 0.98,
+        "generate": 1.0,
+        "edit": 0.97,
+        "debug": 1.0,
+        "review": 1.0,
+        "explain": 0.99,
+        "summarize": 0.97,
+        "compare": 0.99,
+        "plan": 1.0,
+        "extract": 0.98,
+        "classify": 0.98,
+        "transform": 0.98
+      },
+      "cost_cache_read_per_mtok": 0.5374154,
+      "cost_cache_write_per_mtok": 6.7176929
     },
     {
       "id": "gpt-6-astra",
       "api_model_id": "openai/gpt-6-astra",
       "display_name": "GPT-6 Astra",
-      "description": "Most powerful OpenAI model",
       "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["max"],
+      "modes": [
+        "max"
+      ],
       "manual_only": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 5.0,
-      "cost_output_per_mtok": 25.0,
       "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
       "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.98, "writing": 0.96, "frontend": 0.99, "software_engineering": 1.0, "data_analysis": 0.99, "math": 0.99, "research": 0.98, "reasoning": 1.0, "knowledge": 0.98, "translation": 0.96, "vision": 0.98, "image_generation": 0.35},
-      "task_intent_scores": {"answer": 0.98, "generate": 1.0, "edit": 0.97, "debug": 1.0, "review": 1.0, "explain": 0.99, "summarize": 0.97, "compare": 0.99, "plan": 1.0, "extract": 0.98, "classify": 0.98, "transform": 0.98}
+      "reasoning": "effort",
+      "cost_input_per_mtok": 5.374154,
+      "cost_output_per_mtok": 26.870772,
+      "flex_routes": [
+        "openai/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.98,
+        "writing": 0.96,
+        "frontend": 0.99,
+        "software_engineering": 1.0,
+        "data_analysis": 0.99,
+        "math": 0.99,
+        "research": 0.98,
+        "reasoning": 1.0,
+        "knowledge": 0.98,
+        "translation": 0.96,
+        "vision": 0.98,
+        "image_generation": 0.35
+      },
+      "task_intent_scores": {
+        "answer": 0.98,
+        "generate": 1.0,
+        "edit": 0.97,
+        "debug": 1.0,
+        "review": 1.0,
+        "explain": 0.99,
+        "summarize": 0.97,
+        "compare": 0.99,
+        "plan": 1.0,
+        "extract": 0.98,
+        "classify": 0.98,
+        "transform": 0.98
+      },
+      "cost_cache_read_per_mtok": 0.5374154,
+      "cost_cache_write_per_mtok": 6.7176929
+    },
+    {
+      "id": "gpt-6.2-sol-pro",
+      "api_model_id": "openai/gpt-6.2-sol-pro",
+      "display_name": "GPT-6.2 Sol Pro",
+      "provider": "openai",
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "max"
+      ],
+      "manual_only": true,
+      "context_window": 1050000,
+      "max_output_tokens": 128000,
+      "reasoning": "effort",
+      "cost_input_per_mtok": 2.078481,
+      "cost_output_per_mtok": 10.392404,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.91,
+        "writing": 0.87,
+        "frontend": 0.9,
+        "software_engineering": 0.95,
+        "data_analysis": 0.94,
+        "math": 0.93,
+        "research": 0.91,
+        "reasoning": 0.95,
+        "knowledge": 0.91,
+        "translation": 0.88,
+        "vision": 0.9,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.91,
+        "generate": 0.94,
+        "edit": 0.88,
+        "debug": 0.96,
+        "review": 0.95,
+        "explain": 0.94,
+        "summarize": 0.89,
+        "compare": 0.93,
+        "plan": 0.95,
+        "extract": 0.93,
+        "classify": 0.92,
+        "transform": 0.91
+      },
+      "cost_cache_read_per_mtok": 0.103924,
+      "cost_cache_write_per_mtok": 2.5981011
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "api_model_id": "openai/gpt-6.2-sol",
+      "display_name": "GPT-6.2 Sol",
+      "provider": "openai",
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "thinking"
+      ],
+      "manual_only": true,
+      "context_window": 1050000,
+      "max_output_tokens": 16000,
+      "reasoning": "effort",
+      "cost_input_per_mtok": 1.423617,
+      "cost_output_per_mtok": 7.118085,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.91,
+        "writing": 0.87,
+        "frontend": 0.9,
+        "software_engineering": 0.95,
+        "data_analysis": 0.94,
+        "math": 0.93,
+        "research": 0.91,
+        "reasoning": 0.95,
+        "knowledge": 0.91,
+        "translation": 0.88,
+        "vision": 0.9,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.91,
+        "generate": 0.94,
+        "edit": 0.88,
+        "debug": 0.96,
+        "review": 0.95,
+        "explain": 0.94,
+        "summarize": 0.89,
+        "compare": 0.93,
+        "plan": 0.95,
+        "extract": 0.93,
+        "classify": 0.92,
+        "transform": 0.91
+      },
+      "cost_cache_read_per_mtok": 0.0711809
     },
     {
       "id": "gpt-6.1-sol-pro",
       "api_model_id": "openai/gpt-6.1-sol-pro",
       "display_name": "GPT-6.1 Sol Pro",
-      "description": "Sol with extra compute",
       "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["max"],
+      "modes": [
+        "max"
+      ],
       "manual_only": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 1.0,
-      "cost_output_per_mtok": 5.0,
       "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
       "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.98, "writing": 0.96, "frontend": 0.99, "software_engineering": 1.0, "data_analysis": 0.99, "math": 0.99, "research": 0.98, "reasoning": 1.0, "knowledge": 0.98, "translation": 0.96, "vision": 0.98, "image_generation": 0.35},
-      "task_intent_scores": {"answer": 0.98, "generate": 1.0, "edit": 0.97, "debug": 1.0, "review": 1.0, "explain": 0.99, "summarize": 0.97, "compare": 0.99, "plan": 1.0, "extract": 0.98, "classify": 0.98, "transform": 0.98}
+      "reasoning": "effort",
+      "cost_input_per_mtok": 1.074831,
+      "cost_output_per_mtok": 5.374154,
+      "flex_routes": [
+        "openai/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.98,
+        "writing": 0.96,
+        "frontend": 0.99,
+        "software_engineering": 1.0,
+        "data_analysis": 0.99,
+        "math": 0.99,
+        "research": 0.98,
+        "reasoning": 1.0,
+        "knowledge": 0.98,
+        "translation": 0.96,
+        "vision": 0.98,
+        "image_generation": 0.35
+      },
+      "task_intent_scores": {
+        "answer": 0.98,
+        "generate": 1.0,
+        "edit": 0.97,
+        "debug": 1.0,
+        "review": 1.0,
+        "explain": 0.99,
+        "summarize": 0.97,
+        "compare": 0.99,
+        "plan": 1.0,
+        "extract": 0.98,
+        "classify": 0.98,
+        "transform": 0.98
+      },
+      "cost_cache_read_per_mtok": 0.0537415,
+      "cost_cache_write_per_mtok": 1.3435386
     },
     {
       "id": "gpt-6.1-sol",
       "api_model_id": "openai/gpt-6.1-sol",
       "display_name": "GPT-6.1 Sol",
-      "description": "Powerful reasoning model",
       "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["thinking"],
+      "modes": [
+        "thinking"
+      ],
       "manual_only": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 1.0,
-      "cost_output_per_mtok": 5.0,
       "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
       "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.91, "writing": 0.87, "frontend": 0.9, "software_engineering": 0.95, "data_analysis": 0.94, "math": 0.93, "research": 0.91, "reasoning": 0.95, "knowledge": 0.91, "translation": 0.88, "vision": 0.9, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.91, "generate": 0.94, "edit": 0.88, "debug": 0.96, "review": 0.95, "explain": 0.94, "summarize": 0.89, "compare": 0.93, "plan": 0.95, "extract": 0.93, "classify": 0.92, "transform": 0.91}
-    },
-    {
-      "id": "gpt-6-luna-pro",
-      "api_model_id": "openai/gpt-6-luna-pro",
-      "display_name": "GPT-6 Luna Pro",
-      "description": "Luna with extra compute",
-      "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["thinking"],
-      "manual_only": true,
       "reasoning": "effort",
-      "cost_input_per_mtok": 0.05,
-      "cost_output_per_mtok": 0.25,
-      "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
+      "cost_input_per_mtok": 1.074831,
+      "cost_output_per_mtok": 5.374154,
+      "flex_routes": [
+        "openai/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.84, "writing": 0.82, "frontend": 0.89, "software_engineering": 0.87, "data_analysis": 0.84, "math": 0.82, "research": 0.82, "reasoning": 0.82, "knowledge": 0.84, "translation": 0.82, "vision": 0.84, "image_generation": 0.25},
-      "task_intent_scores": {"answer": 0.84, "generate": 0.88, "edit": 0.83, "debug": 0.87, "review": 0.84, "explain": 0.84, "summarize": 0.82, "compare": 0.83, "plan": 0.81, "extract": 0.86, "classify": 0.86, "transform": 0.85}
-    },
-    {
-      "id": "gpt-6-luna",
-      "api_model_id": "openai/gpt-6-luna",
-      "display_name": "GPT-6 Luna",
-      "description": "Fast answers",
-      "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["instant"],
-      "manual_only": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.05,
-      "cost_output_per_mtok": 0.25,
-      "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.84, "writing": 0.82, "frontend": 0.89, "software_engineering": 0.87, "data_analysis": 0.84, "math": 0.82, "research": 0.82, "reasoning": 0.82, "knowledge": 0.84, "translation": 0.82, "vision": 0.84, "image_generation": 0.25},
-      "task_intent_scores": {"answer": 0.84, "generate": 0.88, "edit": 0.83, "debug": 0.87, "review": 0.84, "explain": 0.84, "summarize": 0.82, "compare": 0.83, "plan": 0.81, "extract": 0.86, "classify": 0.86, "transform": 0.85}
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.91,
+        "writing": 0.87,
+        "frontend": 0.9,
+        "software_engineering": 0.95,
+        "data_analysis": 0.94,
+        "math": 0.93,
+        "research": 0.91,
+        "reasoning": 0.95,
+        "knowledge": 0.91,
+        "translation": 0.88,
+        "vision": 0.9,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.91,
+        "generate": 0.94,
+        "edit": 0.88,
+        "debug": 0.96,
+        "review": 0.95,
+        "explain": 0.94,
+        "summarize": 0.89,
+        "compare": 0.93,
+        "plan": 0.95,
+        "extract": 0.93,
+        "classify": 0.92,
+        "transform": 0.91
+      },
+      "cost_cache_read_per_mtok": 0.0537415,
+      "cost_cache_write_per_mtok": 1.3435386
     },
     {
       "id": "gpt-6-sol-pro",
       "api_model_id": "openai/gpt-6-sol-pro",
       "display_name": "GPT-6 Sol Pro",
       "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["max"],
+      "modes": [
+        "max"
+      ],
       "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 1.0,
-      "cost_output_per_mtok": 5.0,
       "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
       "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.98, "writing": 0.96, "frontend": 0.99, "software_engineering": 1.0, "data_analysis": 0.99, "math": 0.99, "research": 0.98, "reasoning": 1.0, "knowledge": 0.98, "translation": 0.96, "vision": 0.98, "image_generation": 0.35},
-      "task_intent_scores": {"answer": 0.98, "generate": 1.0, "edit": 0.97, "debug": 1.0, "review": 1.0, "explain": 0.99, "summarize": 0.97, "compare": 0.99, "plan": 1.0, "extract": 0.98, "classify": 0.98, "transform": 0.98}
+      "reasoning": "effort",
+      "cost_input_per_mtok": 1.074831,
+      "cost_output_per_mtok": 5.374154,
+      "flex_routes": [
+        "openai/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.98,
+        "writing": 0.96,
+        "frontend": 0.99,
+        "software_engineering": 1.0,
+        "data_analysis": 0.99,
+        "math": 0.99,
+        "research": 0.98,
+        "reasoning": 1.0,
+        "knowledge": 0.98,
+        "translation": 0.96,
+        "vision": 0.98,
+        "image_generation": 0.35
+      },
+      "task_intent_scores": {
+        "answer": 0.98,
+        "generate": 1.0,
+        "edit": 0.97,
+        "debug": 1.0,
+        "review": 1.0,
+        "explain": 0.99,
+        "summarize": 0.97,
+        "compare": 0.99,
+        "plan": 1.0,
+        "extract": 0.98,
+        "classify": 0.98,
+        "transform": 0.98
+      },
+      "cost_cache_read_per_mtok": 0.1074831,
+      "cost_cache_write_per_mtok": 1.3435386
     },
     {
       "id": "gpt-6-sol",
       "api_model_id": "openai/gpt-6-sol",
       "display_name": "GPT-6 Sol",
       "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["thinking"],
+      "modes": [
+        "thinking"
+      ],
       "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 1.0,
-      "cost_output_per_mtok": 5.0,
       "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
+      "max_output_tokens": 128000,
+      "reasoning": "effort",
+      "cost_input_per_mtok": 1.074831,
+      "cost_output_per_mtok": 5.374154,
+      "flex_routes": [
+        "openai/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.91, "writing": 0.87, "frontend": 0.9, "software_engineering": 0.95, "data_analysis": 0.94, "math": 0.93, "research": 0.91, "reasoning": 0.95, "knowledge": 0.91, "translation": 0.88, "vision": 0.9, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.91, "generate": 0.94, "edit": 0.88, "debug": 0.96, "review": 0.95, "explain": 0.94, "summarize": 0.89, "compare": 0.93, "plan": 0.95, "extract": 0.93, "classify": 0.92, "transform": 0.91}
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.91,
+        "writing": 0.87,
+        "frontend": 0.9,
+        "software_engineering": 0.95,
+        "data_analysis": 0.94,
+        "math": 0.93,
+        "research": 0.91,
+        "reasoning": 0.95,
+        "knowledge": 0.91,
+        "translation": 0.88,
+        "vision": 0.9,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.91,
+        "generate": 0.94,
+        "edit": 0.88,
+        "debug": 0.96,
+        "review": 0.95,
+        "explain": 0.94,
+        "summarize": 0.89,
+        "compare": 0.93,
+        "plan": 0.95,
+        "extract": 0.93,
+        "classify": 0.92,
+        "transform": 0.91
+      },
+      "cost_cache_read_per_mtok": 0.1074831,
+      "cost_cache_write_per_mtok": 1.3435386
     },
     {
-      "id": "gpt-5.6-sol",
-      "api_model_id": "openai/gpt-5.6-sol",
-      "display_name": "GPT-5.6 Sol",
+      "id": "gpt-6.1-terra",
+      "api_model_id": "openai/gpt-6.1-terra",
+      "display_name": "GPT-6.1 Terra",
       "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["thinking", "max"],
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 1.0,
-      "cost_output_per_mtok": 5.0,
+      "modes": [
+        "thinking"
+      ],
+      "manual_only": false,
       "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": ["web_search", "code_execution"],
       "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.98, "writing": 0.96, "frontend": 0.99, "software_engineering": 1.0, "data_analysis": 0.99, "math": 0.99, "research": 0.98, "reasoning": 1.0, "knowledge": 0.98, "translation": 0.96, "vision": 0.98, "image_generation": 0.35},
-      "task_intent_scores": {"answer": 0.98, "generate": 1.0, "edit": 0.97, "debug": 1.0, "review": 1.0, "explain": 0.99, "summarize": 0.97, "compare": 0.99, "plan": 1.0, "extract": 0.98, "classify": 0.98, "transform": 0.98}
-    },
-    {
-      "id": "gpt-5.6-terra",
-      "api_model_id": "openai/gpt-5.6-terra",
-      "display_name": "GPT-5.6 Terra",
-      "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["thinking"],
-      "legacy": true,
       "reasoning": "effort",
-      "cost_input_per_mtok": 1.0,
-      "cost_output_per_mtok": 6.0,
-      "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": ["web_search", "code_execution"],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.91, "writing": 0.87, "frontend": 0.9, "software_engineering": 0.95, "data_analysis": 0.94, "math": 0.93, "research": 0.91, "reasoning": 0.95, "knowledge": 0.91, "translation": 0.88, "vision": 0.9, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.91, "generate": 0.94, "edit": 0.88, "debug": 0.96, "review": 0.95, "explain": 0.94, "summarize": 0.89, "compare": 0.93, "plan": 0.95, "extract": 0.93, "classify": 0.92, "transform": 0.91}
+      "cost_input_per_mtok": 0.51962,
+      "cost_output_per_mtok": 2.598101,
+      "flex_routes": [
+        "openai/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [
+        "web_search",
+        "code_execution"
+      ],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.91,
+        "writing": 0.87,
+        "frontend": 0.9,
+        "software_engineering": 0.95,
+        "data_analysis": 0.94,
+        "math": 0.93,
+        "research": 0.91,
+        "reasoning": 0.95,
+        "knowledge": 0.91,
+        "translation": 0.88,
+        "vision": 0.9,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.91,
+        "generate": 0.94,
+        "edit": 0.88,
+        "debug": 0.96,
+        "review": 0.95,
+        "explain": 0.94,
+        "summarize": 0.89,
+        "compare": 0.93,
+        "plan": 0.95,
+        "extract": 0.93,
+        "classify": 0.92,
+        "transform": 0.91
+      },
+      "cost_cache_read_per_mtok": 0.025981,
+      "cost_cache_write_per_mtok": 0.6495253
     },
     {
-      "id": "gpt-5.6-luna",
-      "api_model_id": "openai/gpt-5.6-luna",
-      "display_name": "GPT-5.6 Luna",
+      "id": "gpt-6-luna-pro",
+      "api_model_id": "openai/gpt-6-luna-pro",
+      "display_name": "GPT-6 Luna Pro",
       "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["instant"],
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.1,
-      "cost_output_per_mtok": 0.6,
-      "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": ["web_search", "code_execution"],
-      "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.84, "writing": 0.82, "frontend": 0.89, "software_engineering": 0.87, "data_analysis": 0.84, "math": 0.82, "research": 0.82, "reasoning": 0.82, "knowledge": 0.84, "translation": 0.82, "vision": 0.84, "image_generation": 0.25},
-      "task_intent_scores": {"answer": 0.84, "generate": 0.88, "edit": 0.83, "debug": 0.87, "review": 0.84, "explain": 0.84, "summarize": 0.82, "compare": 0.83, "plan": 0.81, "extract": 0.86, "classify": 0.86, "transform": 0.85}
-    },
-    {
-      "id": "gpt-5.5",
-      "api_model_id": "openai/gpt-5.5",
-      "display_name": "GPT-5.5",
-      "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["thinking"],
+      "modes": [
+        "thinking"
+      ],
       "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 2.5,
-      "cost_output_per_mtok": 15.0,
       "context_window": 1050000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
       "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.91, "writing": 0.87, "frontend": 0.9, "software_engineering": 0.95, "data_analysis": 0.94, "math": 0.93, "research": 0.91, "reasoning": 0.95, "knowledge": 0.91, "translation": 0.88, "vision": 0.9, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.91, "generate": 0.94, "edit": 0.88, "debug": 0.96, "review": 0.95, "explain": 0.94, "summarize": 0.89, "compare": 0.93, "plan": 0.95, "extract": 0.93, "classify": 0.92, "transform": 0.91}
+      "reasoning": "effort",
+      "cost_input_per_mtok": 0.053742,
+      "cost_output_per_mtok": 0.268708,
+      "flex_routes": [
+        "openai/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.84,
+        "writing": 0.82,
+        "frontend": 0.89,
+        "software_engineering": 0.87,
+        "data_analysis": 0.84,
+        "math": 0.82,
+        "research": 0.82,
+        "reasoning": 0.82,
+        "knowledge": 0.84,
+        "translation": 0.82,
+        "vision": 0.84,
+        "image_generation": 0.25
+      },
+      "task_intent_scores": {
+        "answer": 0.84,
+        "generate": 0.88,
+        "edit": 0.83,
+        "debug": 0.87,
+        "review": 0.84,
+        "explain": 0.84,
+        "summarize": 0.82,
+        "compare": 0.83,
+        "plan": 0.81,
+        "extract": 0.86,
+        "classify": 0.86,
+        "transform": 0.85
+      },
+      "cost_cache_read_per_mtok": 0.0053742,
+      "cost_cache_write_per_mtok": 0.0671769
     },
     {
-      "id": "gpt-5.4-mini",
-      "api_model_id": "openai/gpt-5.4-mini",
-      "display_name": "GPT-5.4 mini",
+      "id": "gpt-6-luna",
+      "api_model_id": "openai/gpt-6-luna",
+      "display_name": "GPT-6 Luna",
       "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
+      "input_modalities": [
+        "file",
+        "image",
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["instant"],
+      "modes": [
+        "instant"
+      ],
       "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.375,
-      "cost_output_per_mtok": 2.25,
-      "context_window": 400000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
+      "context_window": 1050000,
       "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.84, "writing": 0.82, "frontend": 0.89, "software_engineering": 0.87, "data_analysis": 0.84, "math": 0.82, "research": 0.82, "reasoning": 0.82, "knowledge": 0.84, "translation": 0.82, "vision": 0.84, "image_generation": 0.25},
-      "task_intent_scores": {"answer": 0.84, "generate": 0.88, "edit": 0.83, "debug": 0.87, "review": 0.84, "explain": 0.84, "summarize": 0.82, "compare": 0.83, "plan": 0.81, "extract": 0.86, "classify": 0.86, "transform": 0.85}
+      "reasoning": "effort",
+      "cost_input_per_mtok": 0.053742,
+      "cost_output_per_mtok": 0.268708,
+      "flex_routes": [
+        "openai/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.84,
+        "writing": 0.82,
+        "frontend": 0.89,
+        "software_engineering": 0.87,
+        "data_analysis": 0.84,
+        "math": 0.82,
+        "research": 0.82,
+        "reasoning": 0.82,
+        "knowledge": 0.84,
+        "translation": 0.82,
+        "vision": 0.84,
+        "image_generation": 0.25
+      },
+      "task_intent_scores": {
+        "answer": 0.84,
+        "generate": 0.88,
+        "edit": 0.83,
+        "debug": 0.87,
+        "review": 0.84,
+        "explain": 0.84,
+        "summarize": 0.82,
+        "compare": 0.83,
+        "plan": 0.81,
+        "extract": 0.86,
+        "classify": 0.86,
+        "transform": 0.85
+      },
+      "cost_cache_read_per_mtok": 0.0053742,
+      "cost_cache_write_per_mtok": 0.0671769
     },
     {
-      "id": "gpt-5.4-nano",
-      "api_model_id": "openai/gpt-5.4-nano",
-      "display_name": "GPT-5.4 nano",
+      "id": "gpt-image-2.6-sunburst",
+      "api_model_id": "openai/gpt-image-2.6-sunburst",
+      "display_name": "GPT Image 2.6 Sunburst",
       "provider": "openai",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["instant"],
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "tool_calling": false,
+      "modes": [
+        "max"
+      ],
       "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.1,
-      "cost_output_per_mtok": 0.625,
-      "context_window": 400000,
-      "supports_modality": ["text", "code", "image"],
+      "context_window": 65536,
+      "max_output_tokens": 16000,
+      "kind": "image",
+      "cost_per_image_usd": 0.404877,
+      "max_reference_images": 16,
+      "supports_modality": [
+        "text",
+        "image"
+      ],
       "supports_tools": [],
+      "supports_output_formats": [
+        "image"
+      ],
+      "task_category_scores": {
+        "general": 0.35,
+        "writing": 0.1,
+        "frontend": 0.35,
+        "software_engineering": 0.1,
+        "data_analysis": 0.1,
+        "math": 0.1,
+        "research": 0.1,
+        "reasoning": 0.15,
+        "knowledge": 0.2,
+        "translation": 0.1,
+        "vision": 0.72,
+        "image_generation": 1.0
+      },
+      "task_intent_scores": {
+        "answer": 0.2,
+        "generate": 1.0,
+        "edit": 0.95,
+        "debug": 0.1,
+        "review": 0.2,
+        "explain": 0.15,
+        "summarize": 0.1,
+        "compare": 0.15,
+        "plan": 0.15,
+        "extract": 0.2,
+        "classify": 0.2,
+        "transform": 0.92
+      }
+    },
+    {
+      "id": "gpt-image-2.6-flare",
+      "api_model_id": "openai/gpt-image-2.6-flare",
+      "display_name": "GPT Image 2.6 Flare",
+      "provider": "openai",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "tool_calling": false,
+      "modes": [
+        "max"
+      ],
+      "manual_only": true,
+      "context_window": 65536,
+      "max_output_tokens": 16000,
+      "kind": "image",
+      "cost_per_image_usd": 0.404877,
+      "max_reference_images": 16,
+      "supports_modality": [
+        "text",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "image"
+      ],
+      "task_category_scores": {
+        "general": 0.35,
+        "writing": 0.1,
+        "frontend": 0.35,
+        "software_engineering": 0.1,
+        "data_analysis": 0.1,
+        "math": 0.1,
+        "research": 0.1,
+        "reasoning": 0.15,
+        "knowledge": 0.2,
+        "translation": 0.1,
+        "vision": 0.72,
+        "image_generation": 1.0
+      },
+      "task_intent_scores": {
+        "answer": 0.2,
+        "generate": 1.0,
+        "edit": 0.95,
+        "debug": 0.1,
+        "review": 0.2,
+        "explain": 0.15,
+        "summarize": 0.1,
+        "compare": 0.15,
+        "plan": 0.15,
+        "extract": 0.2,
+        "classify": 0.2,
+        "transform": 0.92
+      }
+    },
+    {
+      "id": "gpt-image-2.5-sunburst",
+      "api_model_id": "openai/gpt-image-2.5-sunburst",
+      "display_name": "GPT Image 2.5 Sunburst",
+      "provider": "openai",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "tool_calling": false,
+      "modes": [
+        "max"
+      ],
+      "manual_only": true,
+      "context_window": 65536,
+      "max_output_tokens": 16000,
+      "kind": "image",
+      "cost_per_image_usd": 0.093962,
+      "max_reference_images": 16,
+      "supports_modality": [
+        "text",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "image"
+      ],
+      "task_category_scores": {
+        "general": 0.35,
+        "writing": 0.1,
+        "frontend": 0.35,
+        "software_engineering": 0.1,
+        "data_analysis": 0.1,
+        "math": 0.1,
+        "research": 0.1,
+        "reasoning": 0.15,
+        "knowledge": 0.2,
+        "translation": 0.1,
+        "vision": 0.72,
+        "image_generation": 1.0
+      },
+      "task_intent_scores": {
+        "answer": 0.2,
+        "generate": 1.0,
+        "edit": 0.95,
+        "debug": 0.1,
+        "review": 0.2,
+        "explain": 0.15,
+        "summarize": 0.1,
+        "compare": 0.15,
+        "plan": 0.15,
+        "extract": 0.2,
+        "classify": 0.2,
+        "transform": 0.92
+      }
+    },
+    {
+      "id": "gpt-image-2.5-flare",
+      "api_model_id": "openai/gpt-image-2.5-flare",
+      "display_name": "GPT Image 2.5 Flare",
+      "provider": "openai",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "tool_calling": false,
+      "modes": [
+        "max"
+      ],
+      "manual_only": true,
+      "context_window": 65536,
+      "max_output_tokens": 16000,
+      "kind": "image",
+      "cost_per_image_usd": 0.093962,
+      "max_reference_images": 16,
+      "supports_modality": [
+        "text",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "image"
+      ],
+      "task_category_scores": {
+        "general": 0.35,
+        "writing": 0.1,
+        "frontend": 0.35,
+        "software_engineering": 0.1,
+        "data_analysis": 0.1,
+        "math": 0.1,
+        "research": 0.1,
+        "reasoning": 0.15,
+        "knowledge": 0.2,
+        "translation": 0.1,
+        "vision": 0.72,
+        "image_generation": 1.0
+      },
+      "task_intent_scores": {
+        "answer": 0.2,
+        "generate": 1.0,
+        "edit": 0.95,
+        "debug": 0.1,
+        "review": 0.2,
+        "explain": 0.15,
+        "summarize": 0.1,
+        "compare": 0.15,
+        "plan": 0.15,
+        "extract": 0.2,
+        "classify": 0.2,
+        "transform": 0.92
+      }
+    },
+    {
+      "id": "claude-fable-5.2",
+      "api_model_id": "anthropic/claude-fable-5.2",
+      "display_name": "Claude Fable 5.2",
+      "provider": "anthropic",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "max"
+      ],
+      "manual_only": true,
+      "context_window": 1000000,
       "max_output_tokens": 128000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.84, "writing": 0.82, "frontend": 0.89, "software_engineering": 0.87, "data_analysis": 0.84, "math": 0.82, "research": 0.82, "reasoning": 0.82, "knowledge": 0.84, "translation": 0.82, "vision": 0.84, "image_generation": 0.25},
-      "task_intent_scores": {"answer": 0.84, "generate": 0.88, "edit": 0.83, "debug": 0.87, "review": 0.84, "explain": 0.84, "summarize": 0.82, "compare": 0.83, "plan": 0.81, "extract": 0.86, "classify": 0.86, "transform": 0.85}
+      "reasoning": "adaptive",
+      "cost_input_per_mtok": 8.313924,
+      "cost_output_per_mtok": 41.569618,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.94,
+        "writing": 1.0,
+        "frontend": 0.96,
+        "software_engineering": 0.92,
+        "data_analysis": 0.9,
+        "math": 0.88,
+        "research": 0.94,
+        "reasoning": 0.95,
+        "knowledge": 0.94,
+        "translation": 0.98,
+        "vision": 0.94,
+        "image_generation": 0.35
+      },
+      "task_intent_scores": {
+        "answer": 0.94,
+        "generate": 1.0,
+        "edit": 1.0,
+        "debug": 0.91,
+        "review": 0.95,
+        "explain": 0.96,
+        "summarize": 0.98,
+        "compare": 0.96,
+        "plan": 0.94,
+        "extract": 0.92,
+        "classify": 0.91,
+        "transform": 0.99
+      },
+      "cost_cache_read_per_mtok": 0.2078481,
+      "cost_cache_write_per_mtok": 10.3924044
+    },
+    {
+      "id": "claude-fable-5.1",
+      "api_model_id": "anthropic/claude-fable-5.1",
+      "display_name": "Claude Fable 5.1",
+      "provider": "anthropic",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "max"
+      ],
+      "manual_only": true,
+      "context_window": 1000000,
+      "max_output_tokens": 16000,
+      "reasoning": "adaptive",
+      "cost_input_per_mtok": 8.256836,
+      "cost_output_per_mtok": 41.284182,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.94,
+        "writing": 1.0,
+        "frontend": 0.96,
+        "software_engineering": 0.92,
+        "data_analysis": 0.9,
+        "math": 0.88,
+        "research": 0.94,
+        "reasoning": 0.95,
+        "knowledge": 0.94,
+        "translation": 0.98,
+        "vision": 0.94,
+        "image_generation": 0.35
+      },
+      "task_intent_scores": {
+        "answer": 0.94,
+        "generate": 1.0,
+        "edit": 1.0,
+        "debug": 0.91,
+        "review": 0.95,
+        "explain": 0.96,
+        "summarize": 0.98,
+        "compare": 0.96,
+        "plan": 0.94,
+        "extract": 0.92,
+        "classify": 0.91,
+        "transform": 0.99
+      },
+      "cost_cache_read_per_mtok": 0.2064209,
+      "cost_cache_write_per_mtok": 10.3210456
+    },
+    {
+      "id": "claude-fable-5",
+      "api_model_id": "anthropic/claude-fable-5",
+      "display_name": "Claude Fable 5",
+      "provider": "anthropic",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "max"
+      ],
+      "manual_only": false,
+      "context_window": 1000000,
+      "max_output_tokens": 16000,
+      "reasoning": "adaptive",
+      "cost_input_per_mtok": 8.256836,
+      "cost_output_per_mtok": 41.284182,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [
+        "web_search",
+        "code_execution"
+      ],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.94,
+        "writing": 1.0,
+        "frontend": 0.96,
+        "software_engineering": 0.92,
+        "data_analysis": 0.9,
+        "math": 0.88,
+        "research": 0.94,
+        "reasoning": 0.95,
+        "knowledge": 0.94,
+        "translation": 0.98,
+        "vision": 0.94,
+        "image_generation": 0.35
+      },
+      "task_intent_scores": {
+        "answer": 0.94,
+        "generate": 1.0,
+        "edit": 1.0,
+        "debug": 0.91,
+        "review": 0.95,
+        "explain": 0.96,
+        "summarize": 0.98,
+        "compare": 0.96,
+        "plan": 0.94,
+        "extract": 0.92,
+        "classify": 0.91,
+        "transform": 0.99
+      },
+      "cost_cache_read_per_mtok": 0.8256836,
+      "cost_cache_write_per_mtok": 10.3210456
+    },
+    {
+      "id": "claude-opus-5.5",
+      "api_model_id": "anthropic/claude-opus-5.5",
+      "display_name": "Claude Opus 5.5",
+      "provider": "anthropic",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "max"
+      ],
+      "manual_only": true,
+      "context_window": 1000000,
+      "max_output_tokens": 16000,
+      "reasoning": "adaptive",
+      "cost_input_per_mtok": 3.302735,
+      "cost_output_per_mtok": 16.513673,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.96,
+        "writing": 0.96,
+        "frontend": 0.94,
+        "software_engineering": 0.94,
+        "data_analysis": 0.94,
+        "math": 0.94,
+        "research": 0.96,
+        "reasoning": 0.98,
+        "knowledge": 0.96,
+        "translation": 0.96,
+        "vision": 0.95,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.96,
+        "generate": 0.95,
+        "edit": 0.97,
+        "debug": 0.95,
+        "review": 0.97,
+        "explain": 0.97,
+        "summarize": 0.97,
+        "compare": 0.98,
+        "plan": 0.98,
+        "extract": 0.94,
+        "classify": 0.94,
+        "transform": 0.96
+      },
+      "cost_cache_read_per_mtok": 0.1651367,
+      "cost_cache_write_per_mtok": 4.1284182
+    },
+    {
+      "id": "claude-opus-5-fast",
+      "api_model_id": "anthropic/claude-opus-5-fast",
+      "display_name": "Claude Opus 5 (Fast)",
+      "provider": "anthropic",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "max"
+      ],
+      "manual_only": false,
+      "context_window": 1000000,
+      "max_output_tokens": 128000,
+      "reasoning": "adaptive",
+      "cost_input_per_mtok": 10.392404,
+      "cost_output_per_mtok": 51.962022,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [
+        "web_search",
+        "code_execution"
+      ],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.96,
+        "writing": 0.96,
+        "frontend": 0.94,
+        "software_engineering": 0.94,
+        "data_analysis": 0.94,
+        "math": 0.94,
+        "research": 0.96,
+        "reasoning": 0.98,
+        "knowledge": 0.96,
+        "translation": 0.96,
+        "vision": 0.95,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.96,
+        "generate": 0.95,
+        "edit": 0.97,
+        "debug": 0.95,
+        "review": 0.97,
+        "explain": 0.97,
+        "summarize": 0.97,
+        "compare": 0.98,
+        "plan": 0.98,
+        "extract": 0.94,
+        "classify": 0.94,
+        "transform": 0.96
+      },
+      "cost_cache_read_per_mtok": 1.0392404,
+      "cost_cache_write_per_mtok": 12.9905055
+    },
+    {
+      "id": "claude-opus-5",
+      "api_model_id": "anthropic/claude-opus-5",
+      "display_name": "Claude Opus 5",
+      "provider": "anthropic",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "max"
+      ],
+      "manual_only": false,
+      "context_window": 1000000,
+      "max_output_tokens": 16000,
+      "reasoning": "adaptive",
+      "cost_input_per_mtok": 4.128418,
+      "cost_output_per_mtok": 20.642091,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [
+        "web_search",
+        "code_execution"
+      ],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.96,
+        "writing": 0.96,
+        "frontend": 0.94,
+        "software_engineering": 0.94,
+        "data_analysis": 0.94,
+        "math": 0.94,
+        "research": 0.96,
+        "reasoning": 0.98,
+        "knowledge": 0.96,
+        "translation": 0.96,
+        "vision": 0.95,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.96,
+        "generate": 0.95,
+        "edit": 0.97,
+        "debug": 0.95,
+        "review": 0.97,
+        "explain": 0.97,
+        "summarize": 0.97,
+        "compare": 0.98,
+        "plan": 0.98,
+        "extract": 0.94,
+        "classify": 0.94,
+        "transform": 0.96
+      },
+      "cost_cache_read_per_mtok": 0.4128418,
+      "cost_cache_write_per_mtok": 5.1605228
+    },
+    {
+      "id": "claude-sonnet-5.5",
+      "api_model_id": "anthropic/claude-sonnet-5.5",
+      "display_name": "Claude Sonnet 5.5",
+      "provider": "anthropic",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "thinking"
+      ],
+      "manual_only": true,
+      "context_window": 1000000,
+      "max_output_tokens": 16000,
+      "reasoning": "adaptive",
+      "cost_input_per_mtok": 1.651367,
+      "cost_output_per_mtok": 8.256836,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.92,
+        "writing": 0.97,
+        "frontend": 0.96,
+        "software_engineering": 0.94,
+        "data_analysis": 0.9,
+        "math": 0.88,
+        "research": 0.92,
+        "reasoning": 0.94,
+        "knowledge": 0.92,
+        "translation": 0.94,
+        "vision": 0.92,
+        "image_generation": 0.25
+      },
+      "task_intent_scores": {
+        "answer": 0.92,
+        "generate": 0.95,
+        "edit": 0.97,
+        "debug": 0.93,
+        "review": 0.95,
+        "explain": 0.94,
+        "summarize": 0.96,
+        "compare": 0.93,
+        "plan": 0.93,
+        "extract": 0.91,
+        "classify": 0.9,
+        "transform": 0.95
+      },
+      "cost_cache_read_per_mtok": 0.0825684,
+      "cost_cache_write_per_mtok": 2.0642091
+    },
+    {
+      "id": "claude-sonnet-5",
+      "api_model_id": "anthropic/claude-sonnet-5",
+      "display_name": "Claude Sonnet 5",
+      "provider": "anthropic",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "thinking"
+      ],
+      "manual_only": false,
+      "context_window": 1000000,
+      "max_output_tokens": 64000,
+      "reasoning": "adaptive",
+      "cost_input_per_mtok": 2.078481,
+      "cost_output_per_mtok": 10.392404,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [
+        "web_search",
+        "code_execution"
+      ],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.92,
+        "writing": 0.97,
+        "frontend": 0.96,
+        "software_engineering": 0.94,
+        "data_analysis": 0.9,
+        "math": 0.88,
+        "research": 0.92,
+        "reasoning": 0.94,
+        "knowledge": 0.92,
+        "translation": 0.94,
+        "vision": 0.92,
+        "image_generation": 0.25
+      },
+      "task_intent_scores": {
+        "answer": 0.92,
+        "generate": 0.95,
+        "edit": 0.97,
+        "debug": 0.93,
+        "review": 0.95,
+        "explain": 0.94,
+        "summarize": 0.96,
+        "compare": 0.93,
+        "plan": 0.93,
+        "extract": 0.91,
+        "classify": 0.9,
+        "transform": 0.95
+      },
+      "cost_cache_read_per_mtok": 0.2078481,
+      "cost_cache_write_per_mtok": 2.5981011
+    },
+    {
+      "id": "claude-haiku-5.5",
+      "api_model_id": "anthropic/claude-haiku-5.5",
+      "display_name": "Claude Haiku 5.5",
+      "provider": "anthropic",
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "instant"
+      ],
+      "manual_only": false,
+      "context_window": 1000000,
+      "max_output_tokens": 16000,
+      "reasoning": "adaptive",
+      "cost_input_per_mtok": 0.071181,
+      "cost_output_per_mtok": 0.355904,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [
+        "web_search",
+        "code_execution"
+      ],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.8,
+        "writing": 0.86,
+        "frontend": 0.8,
+        "software_engineering": 0.79,
+        "data_analysis": 0.75,
+        "math": 0.72,
+        "research": 0.77,
+        "reasoning": 0.76,
+        "knowledge": 0.81,
+        "translation": 0.84,
+        "vision": 0.78,
+        "image_generation": 0.2
+      },
+      "task_intent_scores": {
+        "answer": 0.8,
+        "generate": 0.79,
+        "edit": 0.86,
+        "debug": 0.76,
+        "review": 0.78,
+        "explain": 0.82,
+        "summarize": 0.86,
+        "compare": 0.79,
+        "plan": 0.75,
+        "extract": 0.84,
+        "classify": 0.83,
+        "transform": 0.84
+      },
+      "cost_cache_read_per_mtok": 0.0071181
     },
     {
       "id": "grok-4.7",
       "api_model_id": "x-ai/grok-4.7",
       "display_name": "Grok 4.7",
-      "description": "Latest SpaceXAI model",
       "provider": "spacexai",
-      "input_modalities": ["text", "image", "file"],
+      "input_modalities": [
+        "text",
+        "image",
+        "file"
+      ],
       "tool_calling": true,
-      "modes": ["thinking"],
+      "modes": [
+        "thinking"
+      ],
       "manual_only": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 2.0,
-      "cost_output_per_mtok": 6.0,
       "context_window": 500000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
       "max_output_tokens": 450000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.91, "writing": 0.87, "frontend": 0.9, "software_engineering": 0.95, "data_analysis": 0.94, "math": 0.93, "research": 0.91, "reasoning": 0.95, "knowledge": 0.91, "translation": 0.88, "vision": 0.9, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.91, "generate": 0.94, "edit": 0.88, "debug": 0.96, "review": 0.95, "explain": 0.94, "summarize": 0.89, "compare": 0.93, "plan": 0.95, "extract": 0.93, "classify": 0.92, "transform": 0.91}
-    },
-    {
-      "id": "grok-4.6",
-      "api_model_id": "x-ai/grok-4.6",
-      "display_name": "Grok 4.6",
-      "provider": "spacexai",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["thinking"],
-      "manual_only": true,
-      "legacy": true,
       "reasoning": "effort",
-      "cost_input_per_mtok": 2.0,
-      "cost_output_per_mtok": 6.0,
-      "context_window": 500000,
-      "supports_modality": ["text", "code", "image"],
+      "cost_input_per_mtok": 2.078481,
+      "cost_output_per_mtok": 6.235443,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 450000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.91, "writing": 0.87, "frontend": 0.9, "software_engineering": 0.95, "data_analysis": 0.94, "math": 0.93, "research": 0.91, "reasoning": 0.95, "knowledge": 0.91, "translation": 0.88, "vision": 0.9, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.91, "generate": 0.94, "edit": 0.88, "debug": 0.96, "review": 0.95, "explain": 0.94, "summarize": 0.89, "compare": 0.93, "plan": 0.95, "extract": 0.93, "classify": 0.92, "transform": 0.91}
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.91,
+        "writing": 0.87,
+        "frontend": 0.9,
+        "software_engineering": 0.95,
+        "data_analysis": 0.94,
+        "math": 0.93,
+        "research": 0.91,
+        "reasoning": 0.95,
+        "knowledge": 0.91,
+        "translation": 0.88,
+        "vision": 0.9,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.91,
+        "generate": 0.94,
+        "edit": 0.88,
+        "debug": 0.96,
+        "review": 0.95,
+        "explain": 0.94,
+        "summarize": 0.89,
+        "compare": 0.93,
+        "plan": 0.95,
+        "extract": 0.93,
+        "classify": 0.92,
+        "transform": 0.91
+      },
+      "cost_cache_read_per_mtok": 0.5196202
     },
     {
-      "id": "grok-4.5",
-      "api_model_id": "x-ai/grok-4.5",
-      "display_name": "Grok 4.5",
-      "provider": "spacexai",
-      "input_modalities": ["text", "image", "file"],
+      "id": "kimi-k3.1-pro",
+      "api_model_id": "moonshotai/kimi-k3.1-pro",
+      "display_name": "Kimi K3.1 Pro",
+      "provider": "moonshot",
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
       "tool_calling": true,
-      "modes": ["thinking"],
-      "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 2.0,
-      "cost_output_per_mtok": 6.0,
-      "context_window": 500000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 450000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.91, "writing": 0.87, "frontend": 0.9, "software_engineering": 0.95, "data_analysis": 0.94, "math": 0.93, "research": 0.91, "reasoning": 0.95, "knowledge": 0.91, "translation": 0.88, "vision": 0.9, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.91, "generate": 0.94, "edit": 0.88, "debug": 0.96, "review": 0.95, "explain": 0.94, "summarize": 0.89, "compare": 0.93, "plan": 0.95, "extract": 0.93, "classify": 0.92, "transform": 0.91}
-    },
-    {
-      "id": "grok-4.3",
-      "api_model_id": "x-ai/grok-4.3",
-      "display_name": "Grok 4.3",
-      "provider": "spacexai",
-      "input_modalities": ["text", "image", "file"],
-      "tool_calling": true,
-      "modes": ["thinking"],
-      "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 1.25,
-      "cost_output_per_mtok": 2.5,
-      "context_window": 1000000,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 900000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.91, "writing": 0.87, "frontend": 0.9, "software_engineering": 0.95, "data_analysis": 0.94, "math": 0.93, "research": 0.91, "reasoning": 0.95, "knowledge": 0.91, "translation": 0.88, "vision": 0.9, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.91, "generate": 0.94, "edit": 0.88, "debug": 0.96, "review": 0.95, "explain": 0.94, "summarize": 0.89, "compare": 0.93, "plan": 0.95, "extract": 0.93, "classify": 0.92, "transform": 0.91}
-    },
-    {
-      "id": "deepseek-v4-pro-0813",
-      "api_model_id": "deepseek/deepseek-v4-pro-0813",
-      "display_name": "DeepSeek V4 Pro",
-      "description": "Flagship DeepSeek reasoning model",
-      "provider": "deepseek",
-      "input_modalities": ["text"],
-      "tool_calling": true,
-      "modes": ["thinking"],
-      "manual_only": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.2377,
-      "cost_output_per_mtok": 1.7032,
+      "modes": [
+        "thinking"
+      ],
+      "manual_only": false,
       "context_window": 1048576,
-      "supports_modality": ["text", "code"],
-      "supports_tools": [],
       "max_output_tokens": 943718,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.88, "writing": 0.78, "frontend": 0.88, "software_engineering": 0.94, "data_analysis": 0.95, "math": 0.97, "research": 0.9, "reasoning": 0.97, "knowledge": 0.89, "translation": 0.8, "vision": 0.84, "image_generation": 0.2},
-      "task_intent_scores": {"answer": 0.89, "generate": 0.93, "edit": 0.8, "debug": 0.95, "review": 0.94, "explain": 0.93, "summarize": 0.84, "compare": 0.95, "plan": 0.96, "extract": 0.91, "classify": 0.91, "transform": 0.87}
+      "reasoning": "effort",
+      "cost_input_per_mtok": 1.03924,
+      "cost_output_per_mtok": 5.196202,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [
+        "code_execution"
+      ],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.88,
+        "writing": 0.78,
+        "frontend": 0.88,
+        "software_engineering": 0.94,
+        "data_analysis": 0.95,
+        "math": 0.97,
+        "research": 0.9,
+        "reasoning": 0.97,
+        "knowledge": 0.89,
+        "translation": 0.8,
+        "vision": 0.84,
+        "image_generation": 0.2
+      },
+      "task_intent_scores": {
+        "answer": 0.89,
+        "generate": 0.93,
+        "edit": 0.8,
+        "debug": 0.95,
+        "review": 0.94,
+        "explain": 0.93,
+        "summarize": 0.84,
+        "compare": 0.95,
+        "plan": 0.96,
+        "extract": 0.91,
+        "classify": 0.91,
+        "transform": 0.87
+      },
+      "cost_cache_read_per_mtok": 0.103924
     },
     {
-      "id": "deepseek-v4.1-flash",
-      "api_model_id": "deepseek/deepseek-v4.1-flash",
-      "display_name": "DeepSeek V4.1 Flash",
-      "description": "Fast DeepSeek model",
-      "provider": "deepseek",
-      "input_modalities": ["text", "image"],
+      "id": "gemini-4-argon",
+      "api_model_id": "google/gemini-4-argon",
+      "display_name": "Gemini 4 Argon",
+      "provider": "google",
+      "input_modalities": [
+        "file",
+        "image",
+        "text",
+        "video"
+      ],
       "tool_calling": true,
-      "modes": ["instant"],
+      "modes": [
+        "max"
+      ],
       "manual_only": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.09,
-      "cost_output_per_mtok": 0.18,
       "context_window": 1048576,
-      "supports_modality": ["text", "code", "image"],
+      "max_output_tokens": 1048576,
+      "cost_input_per_mtok": 4.156962,
+      "cost_output_per_mtok": 20.784809,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 262144,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.68, "writing": 0.62, "frontend": 0.76, "software_engineering": 0.86, "data_analysis": 0.82, "math": 0.88, "research": 0.65, "reasoning": 0.83, "knowledge": 0.7, "translation": 0.66, "vision": 0.1, "image_generation": 0.05},
-      "task_intent_scores": {"answer": 0.72, "generate": 0.85, "edit": 0.7, "debug": 0.88, "review": 0.84, "explain": 0.8, "summarize": 0.68, "compare": 0.8, "plan": 0.82, "extract": 0.82, "classify": 0.78, "transform": 0.78}
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.79,
+        "writing": 0.76,
+        "frontend": 0.74,
+        "software_engineering": 0.73,
+        "data_analysis": 0.78,
+        "math": 0.76,
+        "research": 0.84,
+        "reasoning": 0.75,
+        "knowledge": 0.83,
+        "translation": 0.85,
+        "vision": 0.87,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.81,
+        "generate": 0.75,
+        "edit": 0.77,
+        "debug": 0.72,
+        "review": 0.75,
+        "explain": 0.8,
+        "summarize": 0.84,
+        "compare": 0.82,
+        "plan": 0.74,
+        "extract": 0.87,
+        "classify": 0.86,
+        "transform": 0.83
+      },
+      "cost_cache_read_per_mtok": 0.2078481,
+      "cost_cache_write_per_mtok": 5.1962022
     },
     {
-      "id": "deepseek-v4-flash",
-      "api_model_id": "deepseek/deepseek-v4-flash-0731",
-      "display_name": "DeepSeek V4 Flash",
-      "provider": "deepseek",
-      "input_modalities": ["text"],
+      "id": "gemini-4-carbon",
+      "api_model_id": "google/gemini-4-carbon",
+      "display_name": "Gemini 4 Carbon",
+      "provider": "google",
+      "input_modalities": [
+        "file",
+        "image",
+        "text",
+        "video"
+      ],
       "tool_calling": true,
-      "modes": ["instant"],
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.044,
-      "cost_output_per_mtok": 0.132,
-      "context_window": 1024000,
-      "supports_modality": ["text", "code"],
-      "supports_tools": [],
-      "max_output_tokens": 384000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.68, "writing": 0.62, "frontend": 0.76, "software_engineering": 0.86, "data_analysis": 0.82, "math": 0.88, "research": 0.65, "reasoning": 0.83, "knowledge": 0.7, "translation": 0.66, "vision": 0.1, "image_generation": 0.05},
-      "task_intent_scores": {"answer": 0.72, "generate": 0.85, "edit": 0.7, "debug": 0.88, "review": 0.84, "explain": 0.8, "summarize": 0.68, "compare": 0.8, "plan": 0.82, "extract": 0.82, "classify": 0.78, "transform": 0.78}
-    },
-    {
-      "id": "deepseek-v4-pro",
-      "api_model_id": "deepseek/deepseek-v4-pro",
-      "display_name": "DeepSeek V4 Pro (0424)",
-      "provider": "deepseek",
-      "input_modalities": ["text"],
-      "tool_calling": true,
-      "modes": ["thinking"],
+      "modes": [
+        "max"
+      ],
       "manual_only": true,
-      "legacy": true,
+      "context_window": 1048576,
+      "max_output_tokens": 943718,
       "reasoning": "effort",
-      "cost_input_per_mtok": 0.2088,
-      "cost_output_per_mtok": 0.4176,
-      "context_window": 1024000,
-      "supports_modality": ["text", "code"],
+      "cost_input_per_mtok": 2.078481,
+      "cost_output_per_mtok": 10.392404,
+      "flex_routes": [
+        "google-ai-studio/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 384000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.88, "writing": 0.78, "frontend": 0.88, "software_engineering": 0.94, "data_analysis": 0.95, "math": 0.97, "research": 0.9, "reasoning": 0.97, "knowledge": 0.89, "translation": 0.8, "vision": 0.84, "image_generation": 0.2},
-      "task_intent_scores": {"answer": 0.89, "generate": 0.93, "edit": 0.8, "debug": 0.95, "review": 0.94, "explain": 0.93, "summarize": 0.84, "compare": 0.95, "plan": 0.96, "extract": 0.91, "classify": 0.91, "transform": 0.87}
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.79,
+        "writing": 0.76,
+        "frontend": 0.74,
+        "software_engineering": 0.73,
+        "data_analysis": 0.78,
+        "math": 0.76,
+        "research": 0.84,
+        "reasoning": 0.75,
+        "knowledge": 0.83,
+        "translation": 0.85,
+        "vision": 0.87,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.81,
+        "generate": 0.75,
+        "edit": 0.77,
+        "debug": 0.72,
+        "review": 0.75,
+        "explain": 0.8,
+        "summarize": 0.84,
+        "compare": 0.82,
+        "plan": 0.74,
+        "extract": 0.87,
+        "classify": 0.86,
+        "transform": 0.83
+      },
+      "cost_cache_read_per_mtok": 0.103924,
+      "cost_cache_write_per_mtok": 0.1948576
     },
     {
-      "id": "deepseek-r1-0528",
-      "api_model_id": "deepseek/deepseek-r1-0528",
-      "display_name": "DeepSeek R1 (0528)",
-      "provider": "deepseek",
-      "input_modalities": ["text"],
+      "id": "gemini-4-neon",
+      "api_model_id": "google/gemini-4-neon",
+      "display_name": "Gemini 4 Neon",
+      "provider": "google",
+      "input_modalities": [
+        "file",
+        "image",
+        "text",
+        "video"
+      ],
       "tool_calling": true,
-      "modes": ["thinking"],
+      "modes": [
+        "thinking"
+      ],
       "manual_only": true,
-      "legacy": true,
+      "context_window": 1048576,
+      "max_output_tokens": 943718,
       "reasoning": "effort",
-      "cost_input_per_mtok": 0.45,
-      "cost_output_per_mtok": 2.15,
-      "context_window": 163840,
-      "supports_modality": ["text", "code"],
+      "cost_input_per_mtok": 1.558861,
+      "cost_output_per_mtok": 7.794303,
+      "flex_routes": [
+        "google-ai-studio/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 65536,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.68, "writing": 0.62, "frontend": 0.76, "software_engineering": 0.86, "data_analysis": 0.82, "math": 0.88, "research": 0.65, "reasoning": 0.83, "knowledge": 0.7, "translation": 0.66, "vision": 0.1, "image_generation": 0.05},
-      "task_intent_scores": {"answer": 0.72, "generate": 0.85, "edit": 0.7, "debug": 0.88, "review": 0.84, "explain": 0.8, "summarize": 0.68, "compare": 0.8, "plan": 0.82, "extract": 0.82, "classify": 0.78, "transform": 0.78}
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.79,
+        "writing": 0.76,
+        "frontend": 0.74,
+        "software_engineering": 0.73,
+        "data_analysis": 0.78,
+        "math": 0.76,
+        "research": 0.84,
+        "reasoning": 0.75,
+        "knowledge": 0.83,
+        "translation": 0.85,
+        "vision": 0.87,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.81,
+        "generate": 0.75,
+        "edit": 0.77,
+        "debug": 0.72,
+        "review": 0.75,
+        "explain": 0.8,
+        "summarize": 0.84,
+        "compare": 0.82,
+        "plan": 0.74,
+        "extract": 0.87,
+        "classify": 0.86,
+        "transform": 0.83
+      },
+      "cost_cache_read_per_mtok": 0.077943,
+      "cost_cache_write_per_mtok": 0.0433017
     },
     {
-      "id": "deepseek-v3.2",
-      "api_model_id": "deepseek/deepseek-v3.2",
-      "display_name": "DeepSeek V3.2",
-      "provider": "deepseek",
-      "input_modalities": ["text"],
+      "id": "gemini-4-hydrogen",
+      "api_model_id": "google/gemini-4-hydrogen",
+      "display_name": "Gemini 4 Hydrogen",
+      "provider": "google",
+      "input_modalities": [
+        "file",
+        "image",
+        "text",
+        "video"
+      ],
       "tool_calling": true,
-      "modes": ["instant"],
+      "modes": [
+        "thinking"
+      ],
       "manual_only": true,
-      "legacy": true,
+      "context_window": 1048576,
+      "max_output_tokens": 943718,
       "reasoning": "effort",
-      "cost_input_per_mtok": 0.2088,
-      "cost_output_per_mtok": 0.3096,
-      "context_window": 163840,
-      "supports_modality": ["text", "code"],
+      "cost_input_per_mtok": 0.77943,
+      "cost_output_per_mtok": 3.897152,
+      "flex_routes": [
+        "google-ai-studio/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 147456,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.68, "writing": 0.62, "frontend": 0.76, "software_engineering": 0.86, "data_analysis": 0.82, "math": 0.88, "research": 0.65, "reasoning": 0.83, "knowledge": 0.7, "translation": 0.66, "vision": 0.1, "image_generation": 0.05},
-      "task_intent_scores": {"answer": 0.72, "generate": 0.85, "edit": 0.7, "debug": 0.88, "review": 0.84, "explain": 0.8, "summarize": 0.68, "compare": 0.8, "plan": 0.82, "extract": 0.82, "classify": 0.78, "transform": 0.78}
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.79,
+        "writing": 0.76,
+        "frontend": 0.74,
+        "software_engineering": 0.73,
+        "data_analysis": 0.78,
+        "math": 0.76,
+        "research": 0.84,
+        "reasoning": 0.75,
+        "knowledge": 0.83,
+        "translation": 0.85,
+        "vision": 0.87,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.81,
+        "generate": 0.75,
+        "edit": 0.77,
+        "debug": 0.72,
+        "review": 0.75,
+        "explain": 0.8,
+        "summarize": 0.84,
+        "compare": 0.82,
+        "plan": 0.74,
+        "extract": 0.87,
+        "classify": 0.86,
+        "transform": 0.83
+      },
+      "cost_cache_read_per_mtok": 0.0389715,
+      "cost_cache_write_per_mtok": 0.0433017
     },
     {
       "id": "gemini-3.8-flash",
       "api_model_id": "google/gemini-3.8-flash",
       "display_name": "Gemini 3.8 Flash",
-      "description": "Fast multimodal Google model",
       "provider": "google",
-      "input_modalities": ["text", "image", "file", "video"],
+      "input_modalities": [
+        "text",
+        "image",
+        "video",
+        "file"
+      ],
       "tool_calling": true,
-      "modes": ["instant"],
+      "modes": [
+        "instant"
+      ],
       "manual_only": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.375,
-      "cost_output_per_mtok": 1.875,
       "context_window": 1048576,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
       "max_output_tokens": 65536,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.79, "writing": 0.76, "frontend": 0.74, "software_engineering": 0.73, "data_analysis": 0.78, "math": 0.76, "research": 0.84, "reasoning": 0.75, "knowledge": 0.83, "translation": 0.85, "vision": 0.87, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.81, "generate": 0.75, "edit": 0.77, "debug": 0.72, "review": 0.75, "explain": 0.8, "summarize": 0.84, "compare": 0.82, "plan": 0.74, "extract": 0.87, "classify": 0.86, "transform": 0.83}
+      "reasoning": "effort",
+      "cost_input_per_mtok": 0.403062,
+      "cost_output_per_mtok": 2.015308,
+      "flex_routes": [
+        "google-vertex/global/flex",
+        "google-ai-studio/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.79,
+        "writing": 0.76,
+        "frontend": 0.74,
+        "software_engineering": 0.73,
+        "data_analysis": 0.78,
+        "math": 0.76,
+        "research": 0.84,
+        "reasoning": 0.75,
+        "knowledge": 0.83,
+        "translation": 0.85,
+        "vision": 0.87,
+        "image_generation": 0.3
+      },
+      "task_intent_scores": {
+        "answer": 0.81,
+        "generate": 0.75,
+        "edit": 0.77,
+        "debug": 0.72,
+        "review": 0.75,
+        "explain": 0.8,
+        "summarize": 0.84,
+        "compare": 0.82,
+        "plan": 0.74,
+        "extract": 0.87,
+        "classify": 0.86,
+        "transform": 0.83
+      },
+      "cost_cache_read_per_mtok": 0.0403062,
+      "cost_cache_write_per_mtok": 0.0223923
     },
     {
-      "id": "gemini-3.1-pro",
-      "api_model_id": "google/gemini-3.1-pro-preview",
-      "display_name": "Gemini 3.1 Pro",
-      "description": "Latest Google Pro model",
+      "id": "gemini-nano-banana-3",
+      "api_model_id": "google/gemini-nano-banana-3",
+      "display_name": "Nano Banana 3",
       "provider": "google",
-      "input_modalities": ["text", "image", "file", "video"],
+      "input_modalities": [
+        "text",
+        "image"
+      ],
       "tool_calling": false,
-      "modes": ["thinking"],
+      "modes": [
+        "max"
+      ],
       "manual_only": true,
-      "cost_input_per_mtok": 0.9643,
-      "cost_output_per_mtok": 6.75,
-      "context_window": 1048576,
-      "supports_modality": ["text", "code", "image"],
+      "context_window": 131072,
+      "max_output_tokens": 16000,
+      "kind": "image",
+      "cost_per_image_usd": 0.115318,
+      "max_reference_images": 14,
+      "supports_modality": [
+        "text",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 32000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.91, "writing": 0.87, "frontend": 0.9, "software_engineering": 0.95, "data_analysis": 0.94, "math": 0.93, "research": 0.91, "reasoning": 0.95, "knowledge": 0.91, "translation": 0.88, "vision": 0.9, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.91, "generate": 0.94, "edit": 0.88, "debug": 0.96, "review": 0.95, "explain": 0.94, "summarize": 0.89, "compare": 0.93, "plan": 0.95, "extract": 0.93, "classify": 0.92, "transform": 0.91}
+      "supports_output_formats": [
+        "image"
+      ],
+      "task_category_scores": {
+        "general": 0.35,
+        "writing": 0.1,
+        "frontend": 0.35,
+        "software_engineering": 0.1,
+        "data_analysis": 0.1,
+        "math": 0.1,
+        "research": 0.1,
+        "reasoning": 0.15,
+        "knowledge": 0.2,
+        "translation": 0.1,
+        "vision": 0.72,
+        "image_generation": 1.0
+      },
+      "task_intent_scores": {
+        "answer": 0.2,
+        "generate": 1.0,
+        "edit": 0.95,
+        "debug": 0.1,
+        "review": 0.2,
+        "explain": 0.15,
+        "summarize": 0.1,
+        "compare": 0.15,
+        "plan": 0.15,
+        "extract": 0.2,
+        "classify": 0.2,
+        "transform": 0.92
+      }
     },
     {
-      "id": "gemini-3.5-flash-lite",
-      "api_model_id": "google/gemini-3.5-flash-lite",
-      "display_name": "Gemini 3.5 Flash-Lite",
-      "description": "Cheapest Google model",
-      "provider": "google",
-      "input_modalities": ["text", "image", "file", "video"],
+      "id": "deepseek-v4-pro-0813",
+      "api_model_id": "deepseek/deepseek-v4-pro-0813",
+      "display_name": "DeepSeek V4 Pro 0813",
+      "provider": "deepseek",
+      "input_modalities": [
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["instant"],
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.15,
-      "cost_output_per_mtok": 1.25,
+      "modes": [
+        "thinking"
+      ],
+      "manual_only": true,
       "context_window": 1048576,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": ["web_search"],
-      "max_output_tokens": 65536,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.79, "writing": 0.76, "frontend": 0.74, "software_engineering": 0.73, "data_analysis": 0.78, "math": 0.76, "research": 0.84, "reasoning": 0.75, "knowledge": 0.83, "translation": 0.85, "vision": 0.87, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.81, "generate": 0.75, "edit": 0.77, "debug": 0.72, "review": 0.75, "explain": 0.8, "summarize": 0.84, "compare": 0.82, "plan": 0.74, "extract": 0.87, "classify": 0.86, "transform": 0.83}
+      "max_output_tokens": 393216,
+      "reasoning": "effort",
+      "cost_input_per_mtok": 0.571582,
+      "cost_output_per_mtok": 2.078481,
+      "flex_routes": [
+        "deepinfra/fp8/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.88,
+        "writing": 0.78,
+        "frontend": 0.88,
+        "software_engineering": 0.94,
+        "data_analysis": 0.95,
+        "math": 0.97,
+        "research": 0.9,
+        "reasoning": 0.97,
+        "knowledge": 0.89,
+        "translation": 0.8,
+        "vision": 0.84,
+        "image_generation": 0.2
+      },
+      "task_intent_scores": {
+        "answer": 0.89,
+        "generate": 0.93,
+        "edit": 0.8,
+        "debug": 0.95,
+        "review": 0.94,
+        "explain": 0.93,
+        "summarize": 0.84,
+        "compare": 0.95,
+        "plan": 0.96,
+        "extract": 0.91,
+        "classify": 0.91,
+        "transform": 0.87
+      },
+      "cost_cache_read_per_mtok": 0.3117721
     },
     {
-      "id": "gemini-3.7-flash",
-      "api_model_id": "google/gemini-3.7-flash",
-      "display_name": "Gemini 3.7 Flash",
-      "provider": "google",
-      "input_modalities": ["text", "image", "file", "video"],
+      "id": "deepseek-v4-pro",
+      "api_model_id": "deepseek/deepseek-v4-pro",
+      "display_name": "DeepSeek V4 Pro",
+      "provider": "deepseek",
+      "input_modalities": [
+        "text"
+      ],
       "tool_calling": true,
-      "modes": ["instant"],
+      "modes": [
+        "thinking"
+      ],
       "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.375,
-      "cost_output_per_mtok": 1.875,
       "context_window": 1048576,
-      "supports_modality": ["text", "code", "image"],
+      "max_output_tokens": 393216,
+      "reasoning": "effort",
+      "cost_input_per_mtok": 0.923041,
+      "cost_output_per_mtok": 1.567382,
+      "flex_routes": [
+        "deepinfra/fp8/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 65536,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.79, "writing": 0.76, "frontend": 0.74, "software_engineering": 0.73, "data_analysis": 0.78, "math": 0.76, "research": 0.84, "reasoning": 0.75, "knowledge": 0.83, "translation": 0.85, "vision": 0.87, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.81, "generate": 0.75, "edit": 0.77, "debug": 0.72, "review": 0.75, "explain": 0.8, "summarize": 0.84, "compare": 0.82, "plan": 0.74, "extract": 0.87, "classify": 0.86, "transform": 0.83}
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.88,
+        "writing": 0.78,
+        "frontend": 0.88,
+        "software_engineering": 0.94,
+        "data_analysis": 0.95,
+        "math": 0.97,
+        "research": 0.9,
+        "reasoning": 0.97,
+        "knowledge": 0.89,
+        "translation": 0.8,
+        "vision": 0.84,
+        "image_generation": 0.2
+      },
+      "task_intent_scores": {
+        "answer": 0.89,
+        "generate": 0.93,
+        "edit": 0.8,
+        "debug": 0.95,
+        "review": 0.94,
+        "explain": 0.93,
+        "summarize": 0.84,
+        "compare": 0.95,
+        "plan": 0.96,
+        "extract": 0.91,
+        "classify": 0.91,
+        "transform": 0.87
+      },
+      "cost_cache_read_per_mtok": 0.2078481
     },
     {
-      "id": "gemini-3.6-flash",
-      "api_model_id": "google/gemini-3.6-flash",
-      "display_name": "Gemini 3.6 Flash",
-      "provider": "google",
-      "input_modalities": ["text", "image", "file", "video"],
+      "id": "deepseek-v4.1-flash-1214",
+      "api_model_id": "deepseek/deepseek-v4.1-flash-1214",
+      "display_name": "DeepSeek V4.1 Flash 1214",
+      "provider": "deepseek",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
       "tool_calling": true,
-      "modes": ["instant"],
+      "modes": [
+        "instant"
+      ],
       "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.375,
-      "cost_output_per_mtok": 1.875,
       "context_window": 1048576,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 65536,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.79, "writing": 0.76, "frontend": 0.74, "software_engineering": 0.73, "data_analysis": 0.78, "math": 0.76, "research": 0.84, "reasoning": 0.75, "knowledge": 0.83, "translation": 0.85, "vision": 0.87, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.81, "generate": 0.75, "edit": 0.77, "debug": 0.72, "review": 0.75, "explain": 0.8, "summarize": 0.84, "compare": 0.82, "plan": 0.74, "extract": 0.87, "classify": 0.86, "transform": 0.83}
-    },
-    {
-      "id": "gemini-3.5-flash",
-      "api_model_id": "google/gemini-3.5-flash",
-      "display_name": "Gemini 3.5 Flash",
-      "provider": "google",
-      "input_modalities": ["text", "image", "file", "video"],
-      "tool_calling": true,
-      "modes": ["instant"],
-      "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.75,
-      "cost_output_per_mtok": 4.5,
-      "context_window": 1048576,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 65536,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.79, "writing": 0.76, "frontend": 0.74, "software_engineering": 0.73, "data_analysis": 0.78, "math": 0.76, "research": 0.84, "reasoning": 0.75, "knowledge": 0.83, "translation": 0.85, "vision": 0.87, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.81, "generate": 0.75, "edit": 0.77, "debug": 0.72, "review": 0.75, "explain": 0.8, "summarize": 0.84, "compare": 0.82, "plan": 0.74, "extract": 0.87, "classify": 0.86, "transform": 0.83}
-    },
-    {
-      "id": "gemini-3-flash",
-      "api_model_id": "google/gemini-3-flash-preview",
-      "display_name": "Gemini 3 Flash",
-      "provider": "google",
-      "input_modalities": ["text", "image", "file", "video"],
-      "tool_calling": true,
-      "modes": ["instant"],
-      "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.25,
-      "cost_output_per_mtok": 1.5,
-      "context_window": 1048576,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 65536,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.79, "writing": 0.76, "frontend": 0.74, "software_engineering": 0.73, "data_analysis": 0.78, "math": 0.76, "research": 0.84, "reasoning": 0.75, "knowledge": 0.83, "translation": 0.85, "vision": 0.87, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.81, "generate": 0.75, "edit": 0.77, "debug": 0.72, "review": 0.75, "explain": 0.8, "summarize": 0.84, "compare": 0.82, "plan": 0.74, "extract": 0.87, "classify": 0.86, "transform": 0.83}
-    },
-    {
-      "id": "gemma-4-31b",
-      "api_model_id": "google/gemma-4-31b-it",
-      "display_name": "Gemma 4 31B",
-      "provider": "google",
-      "input_modalities": ["text", "image"],
-      "tool_calling": false,
-      "modes": ["instant"],
-      "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.08,
-      "cost_output_per_mtok": 0.3,
-      "context_window": 262144,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 32768,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.79, "writing": 0.76, "frontend": 0.74, "software_engineering": 0.73, "data_analysis": 0.78, "math": 0.76, "research": 0.84, "reasoning": 0.75, "knowledge": 0.83, "translation": 0.85, "vision": 0.87, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.81, "generate": 0.75, "edit": 0.77, "debug": 0.72, "review": 0.75, "explain": 0.8, "summarize": 0.84, "compare": 0.82, "plan": 0.74, "extract": 0.87, "classify": 0.86, "transform": 0.83}
-    },
-    {
-      "id": "gemma-4-26b-a4b",
-      "api_model_id": "google/gemma-4-26b-a4b-it",
-      "display_name": "Gemma 4 26B A4B",
-      "provider": "google",
-      "input_modalities": ["text", "image"],
-      "tool_calling": false,
-      "modes": ["instant"],
-      "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.06,
-      "cost_output_per_mtok": 0.2,
-      "context_window": 262144,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
       "max_output_tokens": 131072,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.79, "writing": 0.76, "frontend": 0.74, "software_engineering": 0.73, "data_analysis": 0.78, "math": 0.76, "research": 0.84, "reasoning": 0.75, "knowledge": 0.83, "translation": 0.85, "vision": 0.87, "image_generation": 0.3},
-      "task_intent_scores": {"answer": 0.81, "generate": 0.75, "edit": 0.77, "debug": 0.72, "review": 0.75, "explain": 0.8, "summarize": 0.84, "compare": 0.82, "plan": 0.74, "extract": 0.87, "classify": 0.86, "transform": 0.83}
+      "reasoning": "effort",
+      "cost_input_per_mtok": 0.036373,
+      "cost_output_per_mtok": 0.228633,
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
+      "supports_tools": [],
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.68,
+        "writing": 0.62,
+        "frontend": 0.76,
+        "software_engineering": 0.86,
+        "data_analysis": 0.82,
+        "math": 0.88,
+        "research": 0.65,
+        "reasoning": 0.83,
+        "knowledge": 0.7,
+        "translation": 0.66,
+        "vision": 0.1,
+        "image_generation": 0.05
+      },
+      "task_intent_scores": {
+        "answer": 0.72,
+        "generate": 0.85,
+        "edit": 0.7,
+        "debug": 0.88,
+        "review": 0.84,
+        "explain": 0.8,
+        "summarize": 0.68,
+        "compare": 0.8,
+        "plan": 0.82,
+        "extract": 0.82,
+        "classify": 0.78,
+        "transform": 0.78
+      },
+      "cost_cache_read_per_mtok": 0.0010392
     },
     {
-      "id": "kimi-k3",
-      "api_model_id": "moonshotai/kimi-k3",
-      "display_name": "Kimi K3",
-      "description": "For your toughest challenges",
-      "provider": "moonshot",
-      "input_modalities": ["text", "image"],
+      "id": "deepseek-v4.1-flash-1017",
+      "api_model_id": "deepseek/deepseek-v4.1-flash-1017",
+      "display_name": "DeepSeek V4.1 Flash 1017",
+      "provider": "deepseek",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
       "tool_calling": true,
-      "modes": ["thinking"],
-      "reasoning": "effort",
-      "cost_input_per_mtok": 1.5,
-      "cost_output_per_mtok": 11.357,
+      "modes": [
+        "instant"
+      ],
+      "manual_only": true,
       "context_window": 1048576,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": ["code_execution"],
       "max_output_tokens": 943718,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.88, "writing": 0.78, "frontend": 0.88, "software_engineering": 0.94, "data_analysis": 0.95, "math": 0.97, "research": 0.9, "reasoning": 0.97, "knowledge": 0.89, "translation": 0.8, "vision": 0.84, "image_generation": 0.2},
-      "task_intent_scores": {"answer": 0.89, "generate": 0.93, "edit": 0.8, "debug": 0.95, "review": 0.94, "explain": 0.93, "summarize": 0.84, "compare": 0.95, "plan": 0.96, "extract": 0.91, "classify": 0.91, "transform": 0.87}
-    },
-    {
-      "id": "kimi-k2.7-code",
-      "api_model_id": "moonshotai/kimi-k2.7-code",
-      "display_name": "Kimi K2.7 Code",
-      "provider": "moonshot",
-      "input_modalities": ["text", "image"],
-      "tool_calling": true,
-      "modes": ["thinking"],
-      "manual_only": true,
-      "legacy": true,
       "reasoning": "effort",
-      "cost_input_per_mtok": 0.7125,
-      "cost_output_per_mtok": 3.0,
-      "context_window": 256000,
-      "supports_modality": ["text", "code", "image"],
+      "cost_input_per_mtok": 0.046766,
+      "cost_output_per_mtok": 0.25981,
+      "flex_routes": [
+        "deepinfra/fp8/flex",
+        "fireworks/flex",
+        "fireworks/spot/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 32000,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.88, "writing": 0.78, "frontend": 0.88, "software_engineering": 0.94, "data_analysis": 0.95, "math": 0.97, "research": 0.9, "reasoning": 0.97, "knowledge": 0.89, "translation": 0.8, "vision": 0.84, "image_generation": 0.2},
-      "task_intent_scores": {"answer": 0.89, "generate": 0.93, "edit": 0.8, "debug": 0.95, "review": 0.94, "explain": 0.93, "summarize": 0.84, "compare": 0.95, "plan": 0.96, "extract": 0.91, "classify": 0.91, "transform": 0.87}
-    },
-    {
-      "id": "kimi-k2.6",
-      "api_model_id": "moonshotai/kimi-k2.6",
-      "display_name": "Kimi K2.6",
-      "provider": "moonshot",
-      "input_modalities": ["text", "image"],
-      "tool_calling": true,
-      "modes": ["thinking"],
-      "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.465,
-      "cost_output_per_mtok": 2.45,
-      "context_window": 262144,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 235929,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.88, "writing": 0.78, "frontend": 0.88, "software_engineering": 0.94, "data_analysis": 0.95, "math": 0.97, "research": 0.9, "reasoning": 0.97, "knowledge": 0.89, "translation": 0.8, "vision": 0.84, "image_generation": 0.2},
-      "task_intent_scores": {"answer": 0.89, "generate": 0.93, "edit": 0.8, "debug": 0.95, "review": 0.94, "explain": 0.93, "summarize": 0.84, "compare": 0.95, "plan": 0.96, "extract": 0.91, "classify": 0.91, "transform": 0.87}
-    },
-    {
-      "id": "kimi-k2.5",
-      "api_model_id": "moonshotai/kimi-k2.5",
-      "display_name": "Kimi K2.5",
-      "provider": "moonshot",
-      "input_modalities": ["text", "image"],
-      "tool_calling": true,
-      "modes": ["thinking"],
-      "manual_only": true,
-      "legacy": true,
-      "reasoning": "effort",
-      "cost_input_per_mtok": 0.4,
-      "cost_output_per_mtok": 1.9,
-      "context_window": 262144,
-      "supports_modality": ["text", "code", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 262144,
-      "supports_output_formats": ["text", "markdown", "json", "function_call"],
-      "task_category_scores": {"general": 0.88, "writing": 0.78, "frontend": 0.88, "software_engineering": 0.94, "data_analysis": 0.95, "math": 0.97, "research": 0.9, "reasoning": 0.97, "knowledge": 0.89, "translation": 0.8, "vision": 0.84, "image_generation": 0.2},
-      "task_intent_scores": {"answer": 0.89, "generate": 0.93, "edit": 0.8, "debug": 0.95, "review": 0.94, "explain": 0.93, "summarize": 0.84, "compare": 0.95, "plan": 0.96, "extract": 0.91, "classify": 0.91, "transform": 0.87}
-    },
-    {
-      "id": "nano-banana-pro",
-      "api_model_id": "google/gemini-3-pro-image-preview",
-      "display_name": "Nano Banana Pro",
-      "description": "Most advanced image model",
-      "provider": "google",
-      "kind": "image",
-      "cost_per_image_usd": 0.1153,
-      "max_reference_images": 8,
-      "input_modalities": ["text", "image"],
-      "tool_calling": false,
-      "modes": ["max"],
-      "cost_input_per_mtok": 0,
-      "cost_output_per_mtok": 0,
-      "context_window": 65536,
-      "supports_modality": ["text", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 0,
-      "supports_output_formats": ["image"],
-      "task_category_scores": {"general": 0.35, "writing": 0.1, "frontend": 0.35, "software_engineering": 0.1, "data_analysis": 0.1, "math": 0.1, "research": 0.1, "reasoning": 0.15, "knowledge": 0.2, "translation": 0.1, "vision": 0.72, "image_generation": 1.0},
-      "task_intent_scores": {"answer": 0.2, "generate": 1.0, "edit": 0.95, "debug": 0.1, "review": 0.2, "explain": 0.15, "summarize": 0.1, "compare": 0.15, "plan": 0.15, "extract": 0.2, "classify": 0.2, "transform": 0.92}
-    },
-    {
-      "id": "nano-banana-2-lite",
-      "api_model_id": "google/gemini-3.1-flash-lite-image",
-      "display_name": "Nano Banana 2 lite",
-      "description": "Fast image model",
-      "provider": "google",
-      "kind": "image",
-      "cost_per_image_usd": 0.0248,
-      "max_reference_images": 10,
-      "input_modalities": ["text", "image"],
-      "tool_calling": false,
-      "modes": ["instant"],
-      "cost_input_per_mtok": 0,
-      "cost_output_per_mtok": 0,
-      "context_window": 65536,
-      "supports_modality": ["text", "image"],
-      "supports_tools": [],
-      "max_output_tokens": 0,
-      "supports_output_formats": ["image"],
-      "task_category_scores": {"general": 0.35, "writing": 0.1, "frontend": 0.35, "software_engineering": 0.1, "data_analysis": 0.1, "math": 0.1, "research": 0.1, "reasoning": 0.15, "knowledge": 0.2, "translation": 0.1, "vision": 0.72, "image_generation": 1.0},
-      "task_intent_scores": {"answer": 0.2, "generate": 1.0, "edit": 0.95, "debug": 0.1, "review": 0.2, "explain": 0.15, "summarize": 0.1, "compare": 0.15, "plan": 0.15, "extract": 0.2, "classify": 0.2, "transform": 0.92}
-    },
-    {
-      "id": "gemini-omni-1.1-flash",
-      "api_model_id": "google/gemini-omni-1.1-flash",
-      "display_name": "Gemini Omni 1.1 Flash",
-      "description": "Makes and edits videos with sound",
-      "provider": "google",
-      "kind": "video",
-      "video": {
-        "durations": ["4", "6", "8", "10"],
-        "resolutions": ["360p", "720p", "1080p", "4k"],
-        "aspect_ratios": ["16:9", "9:16"],
-        "max_reference_videos": 1,
-        "prices": [
-          {"rub": 189},
-          {"when": {"duration": "4", "has_video": "false"}, "rub": 48},
-          {"when": {"duration": "6", "has_video": "false"}, "rub": 63},
-          {"when": {"duration": "8", "has_video": "false"}, "rub": 79},
-          {"when": {"duration": "10", "has_video": "false"}, "rub": 95},
-          {"when": {"resolution": "4k", "duration": "4", "has_video": "false"}, "rub": 111},
-          {"when": {"resolution": "4k", "duration": "6", "has_video": "false"}, "rub": 126},
-          {"when": {"resolution": "4k", "duration": "8", "has_video": "false"}, "rub": 142},
-          {"when": {"resolution": "4k", "duration": "10", "has_video": "false"}, "rub": 158},
-          {"when": {"has_video": "true"}, "rub": 126},
-          {"when": {"has_video": "true", "resolution": "4k"}, "rub": 189}
-        ]
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.68,
+        "writing": 0.62,
+        "frontend": 0.76,
+        "software_engineering": 0.86,
+        "data_analysis": 0.82,
+        "math": 0.88,
+        "research": 0.65,
+        "reasoning": 0.83,
+        "knowledge": 0.7,
+        "translation": 0.66,
+        "vision": 0.1,
+        "image_generation": 0.05
       },
-      "max_reference_images": 7,
-      "input_modalities": ["text", "image", "video"],
-      "tool_calling": false,
-      "manual_only": true,
-      "modes": ["max"],
-      "cost_input_per_mtok": 0,
-      "cost_output_per_mtok": 0,
-      "context_window": 65536,
-      "supports_modality": ["text", "image", "video"],
-      "supports_tools": [],
-      "max_output_tokens": 0,
-      "supports_output_formats": ["video"],
-      "task_category_scores": {"general": 0.35, "writing": 0.1, "frontend": 0.35, "software_engineering": 0.1, "data_analysis": 0.1, "math": 0.1, "research": 0.1, "reasoning": 0.15, "knowledge": 0.2, "translation": 0.1, "vision": 0.72, "image_generation": 1.0},
-      "task_intent_scores": {"answer": 0.2, "generate": 1.0, "edit": 0.95, "debug": 0.1, "review": 0.2, "explain": 0.15, "summarize": 0.1, "compare": 0.15, "plan": 0.15, "extract": 0.2, "classify": 0.2, "transform": 0.92}
+      "task_intent_scores": {
+        "answer": 0.72,
+        "generate": 0.85,
+        "edit": 0.7,
+        "debug": 0.88,
+        "review": 0.84,
+        "explain": 0.8,
+        "summarize": 0.68,
+        "compare": 0.8,
+        "plan": 0.82,
+        "extract": 0.82,
+        "classify": 0.78,
+        "transform": 0.78
+      },
+      "cost_cache_read_per_mtok": 0.0025981
     },
     {
-      "id": "gemini-omni-video",
-      "api_model_id": "gemini-omni-video",
-      "display_name": "Gemini Omni Video",
-      "legacy": true,
-      "provider": "google",
-      "kind": "video",
-      "video": {
-        "durations": ["4", "6", "8", "10"],
-        "resolutions": ["720p", "1080p", "4k"],
-        "aspect_ratios": ["16:9", "9:16"],
-        "max_reference_videos": 1,
-        "prices": [
-          {"rub": 35},
-          {"when": {"duration": "4", "has_video": "false"}, "rub": 35},
-          {"when": {"duration": "6", "has_video": "false"}, "rub": 45},
-          {"when": {"duration": "8", "has_video": "false"}, "rub": 50},
-          {"when": {"duration": "10", "has_video": "false"}, "rub": 60},
-          {"when": {"resolution": "4k", "has_video": "false"}, "rub": 70},
-          {"when": {"resolution": "2160p", "has_video": "false"}, "rub": 70},
-          {"when": {"resolution": "720p", "duration": "4", "has_video": "false"}, "rub": 35},
-          {"when": {"resolution": "720p", "duration": "6", "has_video": "false"}, "rub": 45},
-          {"when": {"resolution": "720p", "duration": "8", "has_video": "false"}, "rub": 50},
-          {"when": {"resolution": "720p", "duration": "10", "has_video": "false"}, "rub": 60},
-          {"when": {"resolution": "1080p", "duration": "4", "has_video": "false"}, "rub": 35},
-          {"when": {"resolution": "1080p", "duration": "6", "has_video": "false"}, "rub": 45},
-          {"when": {"resolution": "1080p", "duration": "8", "has_video": "false"}, "rub": 50},
-          {"when": {"resolution": "1080p", "duration": "10", "has_video": "false"}, "rub": 60},
-          {"when": {"resolution": "4k", "duration": "4", "has_video": "false"}, "rub": 70},
-          {"when": {"resolution": "4k", "duration": "6", "has_video": "false"}, "rub": 75},
-          {"when": {"resolution": "4k", "duration": "8", "has_video": "false"}, "rub": 82},
-          {"when": {"resolution": "4k", "duration": "10", "has_video": "false"}, "rub": 95},
-          {"when": {"resolution": "2160p", "duration": "4", "has_video": "false"}, "rub": 70},
-          {"when": {"resolution": "2160p", "duration": "6", "has_video": "false"}, "rub": 75},
-          {"when": {"resolution": "2160p", "duration": "8", "has_video": "false"}, "rub": 82},
-          {"when": {"resolution": "2160p", "duration": "10", "has_video": "false"}, "rub": 95},
-          {"when": {"has_video": "true"}, "rub": 70},
-          {"when": {"has_video": "true", "resolution": "720p"}, "rub": 70},
-          {"when": {"has_video": "true", "resolution": "1080p"}, "rub": 70},
-          {"when": {"has_video": "true", "resolution": "4k"}, "rub": 115},
-          {"when": {"has_video": "true", "resolution": "2160p"}, "rub": 115}
-        ]
-      },
-      "max_reference_images": 7,
-      "input_modalities": ["text", "image", "video"],
-      "tool_calling": false,
+      "id": "deepseek-v4.1-flash",
+      "api_model_id": "deepseek/deepseek-v4.1-flash",
+      "display_name": "DeepSeek V4.1 Flash",
+      "provider": "deepseek",
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "tool_calling": true,
+      "modes": [
+        "instant"
+      ],
       "manual_only": true,
-      "modes": ["max"],
-      "cost_input_per_mtok": 0,
-      "cost_output_per_mtok": 0,
-      "context_window": 65536,
-      "supports_modality": ["text", "image", "video"],
+      "context_window": 1048576,
+      "max_output_tokens": 384000,
+      "reasoning": "effort",
+      "cost_input_per_mtok": 0.051962,
+      "cost_output_per_mtok": 0.155886,
+      "flex_routes": [
+        "deepinfra/fp8/flex"
+      ],
+      "supports_modality": [
+        "text",
+        "code",
+        "image"
+      ],
       "supports_tools": [],
-      "max_output_tokens": 0,
-      "supports_output_formats": ["video"],
-      "task_category_scores": {"general": 0.35, "writing": 0.1, "frontend": 0.35, "software_engineering": 0.1, "data_analysis": 0.1, "math": 0.1, "research": 0.1, "reasoning": 0.15, "knowledge": 0.2, "translation": 0.1, "vision": 0.72, "image_generation": 1.0},
-      "task_intent_scores": {"answer": 0.2, "generate": 1.0, "edit": 0.95, "debug": 0.1, "review": 0.2, "explain": 0.15, "summarize": 0.1, "compare": 0.15, "plan": 0.15, "extract": 0.2, "classify": 0.2, "transform": 0.92}
+      "supports_output_formats": [
+        "text",
+        "markdown",
+        "json",
+        "function_call"
+      ],
+      "task_category_scores": {
+        "general": 0.68,
+        "writing": 0.62,
+        "frontend": 0.76,
+        "software_engineering": 0.86,
+        "data_analysis": 0.82,
+        "math": 0.88,
+        "research": 0.65,
+        "reasoning": 0.83,
+        "knowledge": 0.7,
+        "translation": 0.66,
+        "vision": 0.1,
+        "image_generation": 0.05
+      },
+      "task_intent_scores": {
+        "answer": 0.72,
+        "generate": 0.85,
+        "edit": 0.7,
+        "debug": 0.88,
+        "review": 0.84,
+        "explain": 0.8,
+        "summarize": 0.68,
+        "compare": 0.8,
+        "plan": 0.82,
+        "extract": 0.82,
+        "classify": 0.78,
+        "transform": 0.78
+      },
+      "cost_cache_read_per_mtok": 0.004157
     }
   ]
 }

@@ -253,7 +253,7 @@ func TestImageModelErrors(t *testing.T) {
 		t.Fatalf("no image key: %s", out)
 	}
 	// A chat model still wants the chat key, not the image key.
-	if out := sendStream(t, mux, "/chat/stream", token, map[string]string{imageKeyHeader: "pza_images"}, map[string]any{"message": "привет", "requested_mode": "manual", "manual_model_id": "gpt-6-luna"}); !strings.Contains(out, "Poe API key") {
+	if out := sendStream(t, mux, "/chat/stream", token, map[string]string{imageKeyHeader: "pza_images"}, map[string]any{"message": "привет", "requested_mode": "manual", "manual_model_id": "gpt-6-luna"}); !strings.Contains(out, "Polza API key") {
 		t.Fatalf("chat model without chat key: %s", out)
 	}
 

@@ -5,10 +5,10 @@ import (
 	"testing"
 )
 
-func TestPoeThinkingEnvelopeSplitAtEveryByte(t *testing.T) {
+func TestHistoricalThinkingEnvelopeSplitAtEveryByte(t *testing.T) {
 	source := "*Thinking...*\n\n> First thought.\n> Second thought.\n\nПроверю данные.\n*Thinking...*\n\n> Another thought.\n\nГотовый ответ."
 	for size := 1; size <= len(source); size++ {
-		f := poeThinkingFilter{}
+		f := historicalThinkingFilter{}
 		var answer, reasoning strings.Builder
 		for at := 0; at < len(source); at += size {
 			a, r := f.push(source[at:min(len(source), at+size)], false)
@@ -26,9 +26,9 @@ func TestPoeThinkingEnvelopeSplitAtEveryByte(t *testing.T) {
 		}
 	}
 }
-func TestPoeThinkingPreservesOrdinaryMarkdown(t *testing.T) {
+func TestHistoricalThinkingPreservesOrdinaryMarkdown(t *testing.T) {
 	for _, source := range []string{"> Normal quote\n\nAnswer", "*Thinking...*\n\nThis is ordinary prose.", "```markdown\n*Thinking...*\n\n> Example\n```\nAnswer", "Thinking about this normally."} {
-		f := poeThinkingFilter{}
+		f := historicalThinkingFilter{}
 		answer, reasoning := "", ""
 		for _, r := range source {
 			a, b := f.push(string(r), false)

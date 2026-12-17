@@ -177,7 +177,7 @@ func TestDirectMode_RequiresProviderKey(t *testing.T) {
 	if !errors.Is(err, errMissingProviderKey) {
 		t.Fatalf("err = %v, want errMissingProviderKey", err)
 	}
-	if !strings.Contains(clientErrorMessage(err), "Poe API key") {
+	if !strings.Contains(clientErrorMessage(err), "Polza API key") {
 		t.Fatalf("client message = %q", clientErrorMessage(err))
 	}
 }
@@ -378,12 +378,12 @@ func TestDirectMode_ExtendedThinkingOffTurnsThinkingOffWithoutTouchingEffort(t *
 	}
 }
 
-func TestPoeModelWithoutEffortControlReceivesAnswerPreference(t *testing.T) {
+func TestPolzaModelWithoutEffortControlReceivesAnswerPreference(t *testing.T) {
 	standIn := &polzaStandIn{reply: "Answer"}
 	s := newDirectServer(t, standIn)
 	for i := range s.Router.Catalog.Models {
 		if s.Router.Catalog.Models[i].ID == "gpt-6-luna" {
-			s.Router.Catalog.Models[i].Poe = true
+			s.Router.Catalog.Models[i].Reasoning = ""
 		}
 	}
 	req := chatRequest{UserID: "u1", PlanID: "pro", RequestedMode: "manual", ManualModelID: "gpt-6-luna", Message: "Explain the tradeoffs", ReasoningEffort: "max", providerKey: "test"}

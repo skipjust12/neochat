@@ -44,15 +44,7 @@ const (
 	maxImages            = 4
 )
 
-// NewPoeClient selects Poe media transports. Legacy Media API support is
-// retained for compatibility fixtures; production always uses this constructor.
-func NewPoeClient() *Client { return &Client{Poe: true} }
-
 type Client struct {
-	BotQuery   bool
-	BotBaseURL string
-	UploadURL  string
-	Poe        bool
 	// BaseURL is the API root; empty means Polza's.
 	BaseURL string
 	// PollInterval is how often a running generation is checked.
@@ -145,9 +137,6 @@ type mediaStatus struct {
 
 // Generate runs one generation to the end and downloads what it made.
 func (c *Client) Generate(ctx context.Context, apiKey string, req Request) (Result, error) {
-	if c.Poe {
-		return c.generatePoeImage(ctx, apiKey, req)
-	}
 	if strings.TrimSpace(apiKey) == "" {
 		return Result{}, ErrMissingKey
 	}

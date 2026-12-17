@@ -77,11 +77,18 @@ func (s *Server) billedCall(ctx context.Context, req chatRequest, plan limits.Pl
 		return provider.GenerateResult{}, err
 	}
 	result, callErr := call(provider.WithOutputLimit(ctx, maxOutput), gen, modelID, messages)
+	// Use catalog rates only when the selected route did not report its own cost.
+	if result.CostRUB == 0 && req.ManualModelID != "" {
+		if m, ok := s.requestRouter(req).Catalog.FindModel(req.ManualModelID); ok && m.ResolveAPIModelID() == modelID {
+			result.CacheReadPrice = m.CostCacheReadPerMTok
+			result.CacheWritePrice = m.CostCacheWritePerMTok
+		}
+	}
 	// Only a known refusal is safe to refund without usage.
-	var denied *provider.BotAccessDenied
+
 	var circuitErr *provider.CircuitOpenError
 	var statusErr *provider.StatusError
-	refused := errors.As(callErr, &denied) || errors.As(callErr, &circuitErr) || (errors.As(callErr, &statusErr) && (statusErr.StatusCode == http.StatusTooManyRequests || statusErr.StatusCode == http.StatusBadRequest || statusErr.StatusCode == http.StatusUnauthorized || statusErr.StatusCode == http.StatusPaymentRequired || statusErr.StatusCode == http.StatusForbidden || statusErr.StatusCode == http.StatusNotFound || statusErr.StatusCode == http.StatusRequestEntityTooLarge || statusErr.StatusCode == http.StatusUnprocessableEntity)) || errors.Is(callErr, provider.ErrMissingAPIKey)
+	refused := errors.As(callErr, &circuitErr) || (errors.As(callErr, &statusErr) && (statusErr.StatusCode == http.StatusTooManyRequests || statusErr.StatusCode == http.StatusBadRequest || statusErr.StatusCode == http.StatusUnauthorized || statusErr.StatusCode == http.StatusPaymentRequired || statusErr.StatusCode == http.StatusForbidden || statusErr.StatusCode == http.StatusNotFound || statusErr.StatusCode == http.StatusRequestEntityTooLarge || statusErr.StatusCode == http.StatusUnprocessableEntity)) || errors.Is(callErr, provider.ErrMissingAPIKey)
 	// The user pressed Stop (the request context was canceled): the vendor
 	// stops generating when the connection drops, so settle on an estimate
 	// of what was actually produced instead of holding the full upper
@@ -108,7 +115,7 @@ func (s *Server) billedCall(ctx context.Context, req chatRequest, plan limits.Pl
 		}
 		actual = callCostUSD(inputRate, outputRate, result)
 		if result.UsageEstimated {
-			log.Printf("server: Poe Bot Query estimated usage model=%s input=%d output=%d; cache usage unavailable", modelID, result.InputTokens, result.OutputTokens)
+			log.Printf("server: Polza estimated usage model=%s input=%d output=%d; cache usage unavailable", modelID, result.InputTokens, result.OutputTokens)
 		}
 	}
 	billCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
@@ -119,11 +126,13 @@ func (s *Server) billedCall(ctx context.Context, req chatRequest, plan limits.Pl
 	return result, callErr
 }
 
-// callCostUSD estimates usage in USD for NeoChat plan accounting. Poe cache
-// rates are used only when known. Actual Poe charges are points, not this figure.
-// The legacy RUB branch remains for old transport regression fixtures.
+// callCostUSD estimates usage in USD for NeoChat plan accounting. Polza cache
+// rates are used only when known. Prefer the actual charge in rubles.
 func callCostUSD(inputRate, outputRate float64, result provider.GenerateResult) float64 {
-	if result.Poe {
+	if result.CostRUB > 0 {
+		return result.CostRUB / rubPerUSD
+	}
+	if result.CacheReadPrice != nil || result.CacheWritePrice != nil {
 		cost := router.ComputeCostUSDRates(inputRate, outputRate, result.InputTokens, result.OutputTokens)
 		if result.CacheReadPrice != nil {
 			cost += float64(result.CachedTokens) * (*result.CacheReadPrice - inputRate) / 1e6
@@ -131,11 +140,9 @@ func callCostUSD(inputRate, outputRate float64, result provider.GenerateResult) 
 		if result.CacheWritePrice != nil {
 			cost += float64(result.CacheWriteTokens) * (*result.CacheWritePrice - inputRate) / 1e6
 		}
-		return math.Max(0, cost)
+		return math.Max(0, cost) + float64(result.WebSearches)*webPluginFeeUSD
 	}
-	if result.CostRUB > 0 {
-		return result.CostRUB / rubPerUSD
-	}
+
 	cost := router.ComputeCostUSDRates(inputRate, outputRate, result.InputTokens, result.OutputTokens)
 	cost += 0.25 * router.ComputeCostUSDRates(inputRate, 0, result.CacheWriteTokens, 0)
 	return cost + float64(result.WebSearches)*webPluginFeeUSD
@@ -157,13 +164,13 @@ func (c auxiliaryClient) Generate(ctx context.Context, modelID string, messages 
 
 func (s *Server) validateRequest(req chatRequest) error {
 	if req.SearchMode && req.RequestedMode == "manual" {
-		if model, ok := s.requestRouter(req).Catalog.FindModel(req.ManualModelID); ok && (model.Kind != "" || (!model.ToolCalling && req.SearchProvider != "poe")) {
+		if model, ok := s.requestRouter(req).Catalog.FindModel(req.ManualModelID); ok && (model.Kind != "" || (!model.ToolCalling && req.SearchProvider != "polza")) {
 			return userErrorf("Search mode needs a chat model with web tools. Choose a model that supports tools.")
 		}
 	}
 
 	if m, ok := s.requestRouter(req).Catalog.FindModel(req.ManualModelID); req.RequestedMode == "manual" && ok && m.Unavailable {
-		return userErrorf("%s is not available through Poe (N/A). Choose another model.", modelName(m))
+		return userErrorf("%s is not available through Polza (N/A). Choose another model.", modelName(m))
 	}
 	if s.RouterDisabled {
 		if req.RequestedMode != "manual" {
@@ -199,8 +206,8 @@ func (s *Server) validateRequest(req chatRequest) error {
 		}
 		seen[id] = true
 	}
-	if req.SearchProvider != "" && req.SearchProvider != "perplexity" && req.SearchProvider != "poe" {
-		return fmt.Errorf("%w: search_provider must be perplexity or poe", errInvalidRequest)
+	if req.SearchProvider != "" && req.SearchProvider != "perplexity" && req.SearchProvider != "polza" {
+		return fmt.Errorf("%w: search_provider must be perplexity or polza", errInvalidRequest)
 	}
 	if !validWebSearchMode(req.WebSearch) {
 		return fmt.Errorf("%w: web_search must be auto, on or off", errInvalidRequest)
@@ -263,9 +270,9 @@ var errInvalidRequest = errors.New("invalid request")
 // is switched off (Server.RouterDisabled). Its text is shown to the user.
 var errRouterDisabled = errors.New("Router disabled: switch to Manual mode and pick a model")
 
-// errMissingProviderKey means the user hasn't added their Poe key in
+// errMissingProviderKey means the user hasn't added their Polza key in
 // Settings yet. Its text is shown to the user.
-var errMissingProviderKey = errors.New("Add your Poe API key in Settings → Account to start chatting")
+var errMissingProviderKey = errors.New("Add your Polza API key in Settings → Account to start chatting")
 
 // reasoningFor maps the UI's effort slider onto what model accepts.
 // Models with no reasoning control get nothing (the setting would be
@@ -275,41 +282,6 @@ var errMissingProviderKey = errors.New("Add your Poe API key in Settings → Acc
 func reasoningFor(model router.Model, effort string, thinking *bool) (provider.Reasoning, bool) {
 	if !supportsReasoningControl(model) {
 		return provider.Reasoning{}, false
-	}
-	if model.Poe && len(model.PoeReasoningValues) > 0 {
-		values := model.PoeReasoningValues
-		if thinking != nil && !*thinking {
-			for _, v := range []string{"none", "minimal", "low"} {
-				for _, allowed := range values {
-					if v == allowed {
-						return provider.Reasoning{Effort: v, Disabled: v == "none", Adaptive: model.Reasoning == "adaptive"}, true
-					}
-				}
-			}
-			return provider.Reasoning{}, false
-		}
-		if effort == "" {
-			return provider.Reasoning{}, false
-		}
-		for _, allowed := range values {
-			if effort == allowed {
-				return provider.Reasoning{Effort: effort, Adaptive: model.Reasoning == "adaptive"}, true
-			}
-		}
-		ranks := map[string]int{"none": 0, "minimal": 0, "low": 1, "medium": 2, "high": 3, "xhigh": 4, "max": 5}
-		best := ""
-		distance := 100
-		for _, allowed := range values {
-			d := ranks[allowed] - ranks[effort]
-			if d < 0 {
-				d = -d
-			}
-			if d < distance {
-				best = allowed
-				distance = d
-			}
-		}
-		return provider.Reasoning{Effort: best, Adaptive: model.Reasoning == "adaptive"}, best != ""
 	}
 	// Extended Thinking off: no thinking at all, the effort kept as it is
 	// for when it's turned back on.
@@ -331,7 +303,7 @@ func reasoningFor(model router.Model, effort string, thinking *bool) (provider.R
 	return provider.Reasoning{}, false
 }
 
-// fallbackEffortNote expresses the requested depth when Poe exposes no
+// fallbackEffortNote expresses the requested depth when Polza exposes no
 // reasoning control. It does not set a compute budget or a vendor parameter.
 func fallbackEffortNote(effort string) string {
 	switch effort {

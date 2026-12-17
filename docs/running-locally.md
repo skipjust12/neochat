@@ -1,13 +1,13 @@
 # Running the server locally
 
-`cmd/server` is the HTTP entry point. All AI calls use Poe; see
-[the Poe migration guide](poe-migration.md) for transports, model/bot names,
-Unlisted bot entries, prompt-cache telemetry, media and point accounting.
+`cmd/server` serves the UI and calls [Polza](polza.md).
+
+
 
 The existing chat features remain: personas, streaming, terminal/desktop file
 tools, inline script images, files, web search, chat history, summaries,
 regeneration, projects and settings sync. The root `main.go` is a separate
-router demo. Live Poe calls and billing require your own Poe key and are not
+router demo. Live Polza calls and billing require your own Polza key and are not
 verified by the offline test suite.
 
 ## 1. Start everything
@@ -19,7 +19,7 @@ Prereqs, once per machine:
 - Docker + the `docker compose` plugin (`docker compose version` should print something; if it doesn't, install the plugin — see Docker's docs).
 
 ```bash
-cp .env.example .env    # fill in real POSTGRES_*/REDIS_* values (anything works locally); POE_API_KEY is optional
+cp .env.example .env    # fill in real POSTGRES_*/REDIS_* values (anything works locally); POLZA_API_KEY is optional
 docker compose up -d --build
 docker compose ps        # wait until all three services show "healthy"
 ```
@@ -41,9 +41,9 @@ All of these go in `.env` (gitignored) — `cmd/server` loads it automatically o
 
 | Variable | Meaning |
 |---|---|
-| `POE_API_KEY` | Optional server-side fallback key, used only for calls that arrive without a user key. Leave empty to require every user to bring their own (Settings → Account). |
+| `POLZA_API_KEY` | Optional server-side fallback key, used only for calls that arrive without a user key. Leave empty to require every user to bring their own (Settings → Account). |
 | `ROUTER_ENABLED` | Optional. Unset/anything but `true` = router disabled, Manual-only direct mode (see above). |
-| `MODEL_CATALOG_LIVE` | Optional. `false` keeps the checked-in Poe snapshot; otherwise the public list refreshes hourly. |
+| `MODEL_CATALOG_LIVE` | Optional. `false` keeps the checked-in Polza snapshot; otherwise the public list refreshes on demand after ten minutes. |
 | `MAX_OUTPUT_TOKENS` | Optional, defaults to `16000` (range 1..16000). Hard ceiling on output tokens per generation call. |
 | `SUMMARIZER_API_MODEL_ID` | Optional for host runs, defaults to `gpt-6-luna`. Docker Compose pins Luna for both conversation and search summaries. Independent of answer model routing. |
 | `SUMMARIZER_COST_INPUT_PER_MTOK` / `SUMMARIZER_COST_OUTPUT_PER_MTOK` | Optional internal summary estimates, defaults from the selected model’s catalog entry (Luna fallback: `0.05` / `0.25`). |
@@ -54,7 +54,7 @@ All of these go in `.env` (gitignored) — `cmd/server` loads it automatically o
 | `IDEMPOTENCY_TTL` | Optional, defaults to `24h` (Go duration syntax). How long a completed `/chat` response stays replayable by `idempotency_key` in Redis. |
 | `ADDR` | Optional, defaults to `:8080`. |
 
-**Never commit a real key.** `.env` is gitignored specifically so `POE_API_KEY` and the Postgres/Redis credentials never end up in git — don't paste real values into `.env.example` or any other tracked file.
+**Never commit a real key.** `.env` is gitignored specifically so `POLZA_API_KEY` and the Postgres/Redis credentials never end up in git — don't paste real values into `.env.example` or any other tracked file.
 
 ## 3. It's already running
 
@@ -99,10 +99,10 @@ export NEOCHAT_API_KEY=nc_...   # paste what issuekey printed
 ## 5. Send a test request
 
 ```bash
-export POE_KEY=YOUR_POE_KEY   # your own Poe key
+export POLZA_KEY=YOUR_POLZA_KEY   # your own Polza key
 curl -s localhost:8080/chat -X POST \
   -H "Authorization: Bearer $NEOCHAT_API_KEY" \
-  -H "X-Provider-Key: $POE_KEY" \
+  -H "X-Provider-Key: $POLZA_KEY" \
   -d '{
   "message": "привет",
   "requested_mode": "manual",
@@ -114,9 +114,9 @@ curl -s localhost:8080/chat -X POST \
 ```
 
 With the router disabled (the default), use `requested_mode: manual` and a
-model ID from `GET /models`. Effort values are mapped to the selected bot's
-advertised parameters. Unlisted curated bots remain selectable by their exact Poe handles.
-The `*_cost_usd` response fields are internal estimates; Poe charges points.
+model ID from `GET /models`. Use `flex: true` only for entries advertising Flex.
+The server uses Polza model IDs for outbound requests.
+USD costs are estimates derived from reported RUB charges or token rates.
 
 Expected response shape:
 
@@ -139,7 +139,7 @@ To continue the same thread instead of starting a new one each time, pass the `c
 ```bash
 curl -s localhost:8080/chat -X POST \
   -H "Authorization: Bearer $NEOCHAT_API_KEY" \
-  -H "X-Provider-Key: $POE_KEY" \
+  -H "X-Provider-Key: $POLZA_KEY" \
   -d '{
   "conversation_id": "PASTE_THE_ONE_FROM_THE_LAST_RESPONSE",
   "message": "а теперь объясни то же самое проще",
@@ -156,12 +156,12 @@ A request with no `Authorization` header, or a token `issuekey` never printed, g
 
 - **`dial tcp 127.0.0.1:5432: connect: connection refused`** (or `:6379` for Redis) — Postgres/Redis containers aren't up yet, or aren't healthy yet. Run `docker compose ps` and wait for both to show `healthy`; if either is missing entirely, `docker compose up -d` from the repo root first.
 - **`db: POSTGRES_USER is required` / `db: REDIS_PASSWORD is required`** — `.env` is missing, in the wrong directory (must be repo root, next to `docker-compose.yml`), or a real exported env var is empty-stringed and shadowing what `.env` would have set. Check `cp .env.example .env` was actually done and filled in.
-- **`no provider.Client configured for provider "..."`** — the router selected a model from a catalog provider with no wired-up client. Shouldn't happen anymore: `cmd/server/main.go`'s `Generators` map now covers all five catalog providers (`anthropic`, `openai`, `google`, `moonshot`, `deepseek`) (plus `spacexai`) through the same `PoeClient`. If you see this, either a new catalog entry added a provider tag not yet in that map, or there's a typo between the two.
-- **"Poe: ... (HTTP 404)"** — the bot name is unknown or unavailable to this key. Check the Poe bot URL and `https://api.poe.com/v1/models`; unlisted bots may still be callable.
-- **"Poe rejected your API key"** (401/403) or **"balance is too low"** (402) — the user's own key/balance; shown to them verbatim since it's their account.
-- **429** — rate limit on the user's Poe key, not a bug here.
-- **401 straight back from `curl localhost:8080/chat`, instant, no outbound model call** — this is neochat's own auth check (step 4 above), not Poe: missing `Authorization` header, or a token `cmd/issuekey` never printed for this database. Re-run `issuekey` and re-export `NEOCHAT_API_KEY` if in doubt -- a stale value from an earlier `.env`/database reset looks identical to a typo.
-- **"Add your Poe API key"** — the request had no `X-Provider-Key` header (key not saved in Settings → Account) (Manual mode requires a user key).
+- **`no provider.Client configured for provider "..."`** — the router selected a model from a catalog provider with no wired-up client. Shouldn't happen anymore: `cmd/server/main.go`'s `Generators` map now covers all five catalog providers (`anthropic`, `openai`, `google`, `moonshot`, `deepseek`) (plus `spacexai`) through the same `PolzaClient`. If you see this, either a new catalog entry added a provider tag not yet in that map, or there's a typo between the two.
+- **HTTP 404 from Polza** — check the model ID and its availability at https://polza.ai/models.
+- **"Polza rejected your API key"** (401/403) or **"balance is too low"** (402) — the user's own key/balance; shown to them verbatim since it's their account.
+- **429** — rate limit on the user's Polza key, not a bug here.
+- **401 straight back from `curl localhost:8080/chat`, instant, no outbound model call** — this is neochat's own auth check (step 4 above), not Polza: missing `Authorization` header, or a token `cmd/issuekey` never printed for this database. Re-run `issuekey` and re-export `NEOCHAT_API_KEY` if in doubt -- a stale value from an earlier `.env`/database reset looks identical to a typo.
+- **"Add your Polza API key"** — the request had no `X-Provider-Key` header (key not saved in Settings → Account) (Manual mode requires a user key).
 
 ## Confirming the Postgres/Redis wiring specifically
 

@@ -227,8 +227,8 @@ func (r *webRun) planWebTool(call provider.ToolCall) (string, func(context.Conte
 			promise = &webPromise{run: func(ctx context.Context) webOutcome { return r.executeWeb(ctx, search, item, index) }}
 			r.mu.Lock()
 			r.webCache[key] = promise
-			if search && r.s.PoeSearch != nil {
-				r.poeSearchOrder = append(r.poeSearchOrder, item.URL)
+			if search && r.useSonar() {
+				r.sonarSearchOrder = append(r.sonarSearchOrder, item.URL)
 			}
 		}
 		r.mu.Unlock()
@@ -279,8 +279,8 @@ func encodeWebOutcomes(results []webOutcome, batch, compact bool) string {
 }
 
 func (r *webRun) executeWeb(ctx context.Context, search bool, item webPageRequest, index int) (out webOutcome) {
-	if search && r.s.PoeSearch != nil {
-		return r.executePoeSearch(ctx, item.URL, index)
+	if search && r.useSonar() {
+		return r.executeSonarSearch(ctx, item.URL, index)
 	}
 	if search {
 		out.Query = item.URL

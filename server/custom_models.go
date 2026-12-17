@@ -29,7 +29,7 @@ type customModel struct {
 	Handle        string `json:"handle"`
 }
 
-var poeHandlePattern = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,100}$`)
+var polzaHandlePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,60}/[a-z0-9][a-z0-9._-]{0,99}$`)
 var customProviders = map[string]bool{"anthropic": true, "openai": true, "google": true, "spacexai": true, "deepseek": true, "moonshot": true}
 
 func normalizeCustomModel(m customModel) (customModel, error) {
@@ -48,27 +48,52 @@ func normalizeCustomModel(m customModel) (customModel, error) {
 	handle := strings.TrimSpace(m.URL)
 	if strings.Contains(handle, "://") {
 		u, err := url.Parse(handle)
-		if err != nil || u.Scheme != "https" || !strings.EqualFold(u.Host, "poe.com") || u.User != nil || u.RawPath != "" {
-			return m, fmt.Errorf("Use an https://poe.com/bot-name link or a bot name.")
+		if err != nil || u.Scheme != "https" || !strings.EqualFold(u.Host, "polza.ai") || u.User != nil || u.RawPath != "" {
+			return m, fmt.Errorf("Use an https://polza.ai/models/vendor/model link or vendor/model ID.")
 		}
-		handle = strings.TrimSuffix(strings.Trim(u.Path, "/"), "/api")
+		if !strings.HasPrefix(u.Path, "/models/") {
+			return m, fmt.Errorf("Use a Polza model URL.")
+		}
+		handle = strings.TrimSuffix(strings.TrimPrefix(u.Path, "/models/"), "/")
 	}
-	if !poeHandlePattern.MatchString(handle) {
-		return m, fmt.Errorf("Enter a valid Poe bot name or link.")
+	handle = strings.ToLower(handle)
+	vendor := map[string]string{"spacexai": "x-ai", "moonshot": "moonshotai"}[m.Provider]
+	if vendor == "" {
+		vendor = m.Provider
 	}
-	m.Handle = handle // Case is part of the Poe API identifier.
-	m.URL = "https://poe.com/" + handle
+	if handle != "" && !strings.Contains(handle, "/") {
+		handle = vendor + "/" + handle
+	}
+	if !polzaHandlePattern.MatchString(handle) {
+		return m, fmt.Errorf("Enter a valid Polza model ID or link.")
+	}
+	m.Handle = handle
+	m.URL = "https://polza.ai/models/" + handle
 	m.Name = strings.TrimSpace(m.Name)
 	if len([]rune(m.Name)) > 80 || strings.ContainsAny(m.Name, "\r\n\x00") {
 		return m, fmt.Errorf("Display name must be under 80 characters on one line.")
 	}
 	if m.Name == "" {
-		m.Name = strings.ReplaceAll(strings.ReplaceAll(handle, "-", " "), "_", " ")
-		if strings.HasPrefix(handle, "GPT-") {
-			m.Name = "GPT-" + strings.TrimPrefix(m.Name, "GPT ")
+		_, handle, _ = strings.Cut(handle, "/")
+		m.Name = handle
+		if len(m.Name) > 80 {
+			m.Name = m.Name[:80]
+		}
+		for _, known := range []string{"claude-fable", "claude-opus", "claude-sonnet", "claude-haiku"} {
+			if strings.HasPrefix(handle, known+"-") {
+				m.Name = "Claude " + strings.ToUpper(known[7:8]) + known[8:] + " " + handle[len(known)+1:]
+			}
+		}
+		if strings.HasPrefix(handle, "gpt-") {
+			rest := strings.TrimPrefix(m.Name, "gpt-")
+			version, variant, _ := strings.Cut(rest, "-")
+			m.Name = "GPT-" + version
+			for _, word := range strings.Fields(strings.ReplaceAll(variant, "-", " ")) {
+				m.Name += " " + strings.ToUpper(word[:1]) + word[1:]
+			}
 		}
 	}
-	hash := sha256.Sum256([]byte(m.Provider + "\x00" + strings.ToLower(handle)))
+	hash := sha256.Sum256([]byte(m.Provider + "\x00" + m.Handle))
 	m.ID = "custom-" + hex.EncodeToString(hash[:12])
 	return m, nil
 }
@@ -98,11 +123,27 @@ func customDefinitions(object map[string]json.RawMessage) ([]customModel, error)
 			return nil, err
 		}
 	}
+	for i := range models {
+		if !strings.Contains(models[i].Handle, "/") {
+			saved := models[i]
+			saved.URL = saved.Handle
+			if normalized, err := normalizeCustomModel(saved); err == nil {
+				normalized.ID = saved.ID
+				models[i] = normalized
+			}
+		}
+	}
 	return models, nil
 }
 func (s *Server) customRouterModel(m customModel) router.Model {
-	// Reuse authoritative capabilities/pricing whenever this bot is listed.
-	for _, known := range s.router().Catalog.Models {
+	// Reuse authoritative capabilities/pricing whenever this model is listed.
+	catalog := s.router().Catalog.Models
+	if s.Models != nil {
+		if extra, ok := s.Models.Current().ResolveManual(m.Handle); ok {
+			catalog = append(append([]router.Model(nil), catalog...), extra)
+		}
+	}
+	for _, known := range catalog {
 		if strings.EqualFold(known.ResolveAPIModelID(), m.Handle) {
 			known.ID = m.ID
 			known.APIModelID = m.Handle
@@ -120,9 +161,9 @@ func (s *Server) customRouterModel(m customModel) router.Model {
 			return known
 		}
 	}
-	// An unlisted chat bot uses Poe's standard Chat endpoint, including tools.
-	// Rates are reservation estimates only; Poe reports actual token usage.
-	model := router.Model{ID: m.ID, APIModelID: m.Handle, DisplayName: m.Name, Provider: m.Provider, Poe: true, ManualOnly: true, Modes: []string{"max"}, ContextWindow: 128000, MaxOutputTokens: 8192, InputModalities: []string{"text", "image", "file"}, SupportsModality: []string{"text"}, SupportsOutputFormats: []string{"text", "markdown", "json", "function_call"}, ToolCalling: true, CostInputPerMTok: 5, CostOutputPerMTok: 25}
+	// An unlisted chat model uses Polza's standard Chat endpoint, including tools.
+	// Rates are reservation estimates only; Polza reports actual token usage.
+	model := router.Model{ID: m.ID, APIModelID: m.Handle, DisplayName: m.Name, Provider: m.Provider, ManualOnly: true, Modes: []string{"max"}, ContextWindow: 128000, MaxOutputTokens: 8192, InputModalities: []string{"text", "image", "file"}, SupportsModality: []string{"text"}, SupportsOutputFormats: []string{"text", "markdown", "json", "function_call"}, ToolCalling: true, CostInputPerMTok: 5, CostOutputPerMTok: 25}
 	for _, known := range s.router().Catalog.Models {
 		if known.Provider == m.Provider && known.Kind == "" {
 			model.CostInputPerMTok = max(model.CostInputPerMTok, known.CostInputPerMTok)

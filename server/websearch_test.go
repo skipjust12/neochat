@@ -235,7 +235,7 @@ func TestWebLoopSearchesReadsAndAnswers(t *testing.T) {
 	if len(main) != 2 {
 		t.Fatalf("main calls = %d, want the tool call and the answer", len(main))
 	}
-	if tools, _ := main[0]["tools"].([]any); len(tools) != 3 || !hasSystemPrefix(main[0], "You can search the web") {
+	if tools, _ := main[0]["tools"].([]any); len(tools) != 4 || !hasSystemPrefix(main[0], "You can search the web") {
 		t.Errorf("first call: tools %v, web note %v", main[0]["tools"], hasSystemPrefix(main[0], "You can search the web"))
 	}
 	results := toolMessages(main[1])
@@ -386,11 +386,11 @@ func TestWebModesShapeTheRequest(t *testing.T) {
 	}
 	for _, mode := range []string{"off", ""} {
 		body, _ := ask("gpt-6-luna", mode)
-		if names := toolNames(body); len(names) != 1 || names[0] != "ask_user" || body["plugins"] != nil || hasSystemPrefix(body, "You can search the web") {
-			t.Errorf("mode %q: tools %v, plugins %v (want only ask_user, no web)", mode, names, body["plugins"])
+		if names := toolNames(body); len(names) != 2 || names[0] != "ask_user" || names[1] != "subagent" || body["plugins"] != nil || hasSystemPrefix(body, "You can search the web") {
+			t.Errorf("mode %q: tools %v, plugins %v (want ask_user and subagent, no web)", mode, names, body["plugins"])
 		}
 	}
-	if names := toolNames(func() map[string]any { b, _ := ask("gpt-6-luna", "auto"); return b }()); strings.Join(names, ",") != "web_search,web_fetch,ask_user" {
+	if names := toolNames(func() map[string]any { b, _ := ask("gpt-6-luna", "auto"); return b }()); strings.Join(names, ",") != "web_search,web_fetch,ask_user,subagent" {
 		t.Errorf("auto tools = %v", names)
 	}
 	if body, _ := ask("deepseek-text", "auto"); body["tools"] != nil || body["plugins"] != nil || !hasSystemMessage(body, noWebToolsNote) {

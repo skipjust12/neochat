@@ -8,7 +8,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
 	"math"
 	"net/http"
@@ -72,10 +71,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	catalog, err = modelcatalog.LoadPoe(catalog, "configs/poe-models.json")
-	if err != nil {
-		log.Fatal(err)
-	}
 	weights, err := router.LoadWeights("configs/weights.json")
 	if err != nil {
 		log.Fatal(err)
@@ -87,55 +82,23 @@ func main() {
 	// Load the five chat styles; summaries have their own prompt.
 	chatSystemPrompts := server.LoadSystemPrompts("prompts")
 
-	// Every vendor call goes through Poe. Each user brings their own
-	// Poe key (Settings -> Account, sent per request as X-Provider-Key
-	// and attached via provider.WithAPIKey), so POE_API_KEY is only an
+	// Every vendor call goes through Polza. Each user brings their own
+	// Polza key (Settings -> Account, sent per request as X-Provider-Key
+	// and attached via provider.WithAPIKey), so POLZA_API_KEY is only an
 	// optional server-side fallback for calls made without one -- it is
 	// not required to start.
 	var liveModels *modelcatalog.Live
-	poeClient := provider.NewPoeClient(os.Getenv("POE_API_KEY"))
-	poeClient.BotAliases, err = provider.ParsePoeBotAliases(os.Getenv("POE_BOT_ALIASES"))
-	if err != nil {
-		log.Fatal(err)
-	}
-	poeClient.BotFallbacks, err = loadPoeBotFallbacks("configs/poe-bot-fallbacks.json")
-	if err != nil {
-		log.Fatal(err)
-	}
-	poeClient.ModelInfo = func(id string) provider.PoeModelInfo {
-		current := catalog
-		if liveModels != nil {
-			current = liveModels.Current().Catalog
-		}
-		for _, m := range current.Models {
-			if strings.EqualFold(m.ResolveAPIModelID(), id) {
-				native, responses, chat := false, false, false
-				for _, e := range m.PoeEndpoints {
-					switch e {
-					case "/v1/messages":
-						native = true
-					case "/v1/responses":
-						responses = true
-					case "/v1/chat/completions":
-						chat = true
-					}
-				}
-				return provider.PoeModelInfo{NativeMessages: native, UseResponses: responses && !chat, ReasoningParameter: m.PoeReasoningParameter, ReasoningValues: m.PoeReasoningValues, CacheReadPrice: m.CostCacheReadPerMTok, CacheWritePrice: m.CostCacheWritePerMTok}
-			}
-		}
-		return provider.PoeModelInfo{}
-	}
-
+	polzaClient := provider.NewPolzaClient(os.Getenv("POLZA_API_KEY"))
 	// Hard ceiling on output tokens for every generation call, regardless
 	// of which catalog model gets selected -- see
-	// provider.PoeClient.MaxTokens's doc comment and audit.md finding #4.
+	// provider.PolzaClient.MaxTokens's doc comment and audit.md finding #4.
 	// 16000 is comfortably above any real chat reply while staying well
 	// under the catalog models' own max_output_tokens. Override with
 	// MAX_OUTPUT_TOKENS in the range 1..16000. The reservation layer also
 	// enforces a per-model cap on every vendor call.
-	poeClient.BotQuery = os.Getenv("POE_TRANSPORT") != "compatibility"
-	poeClient.MaxTokens = getenvIntDefault("MAX_OUTPUT_TOKENS", 16000)
-	if poeClient.MaxTokens <= 0 || poeClient.MaxTokens > 16000 {
+
+	polzaClient.MaxTokens = getenvIntDefault("MAX_OUTPUT_TOKENS", 16000)
+	if polzaClient.MaxTokens <= 0 || polzaClient.MaxTokens > 16000 {
 		log.Fatal("MAX_OUTPUT_TOKENS must be between 1 and 16000")
 	}
 
@@ -143,7 +106,7 @@ func main() {
 	// goes through the retry wrapper, which only resends refusals that are
 	// safe to resend (429s), since a chat completion is not idempotent --
 	// see provider.StatusError.Retryable.
-	retryingClient := provider.NewRetryClient(poeClient)
+	retryingClient := provider.NewRetryClient(polzaClient)
 
 	// Generation additionally goes through a circuit breaker so a model
 	// that starts failing en masse (README pre-launch checklist) gets
@@ -244,26 +207,31 @@ func main() {
 		}
 		trustedProxies = append(trustedProxies, prefix)
 	}
-	summaryClient := summarizer.New(retryingClient, summarizerModelID, summarizerSystemPrompt)
+
 	// Use the selected model's catalog estimates, rather than Gemini's old
 	// defaults. Explicit operator pricing overrides still apply.
 	summaryInputRate, summaryOutputRate := 0.05, 0.25
+	if summarizerModelID == "openai/gpt-6-luna" {
+		summarizerModelID = "gpt-6-luna"
+	}
 	if model, ok := catalog.FindModel(summarizerModelID); ok {
+		summarizerModelID = model.ResolveAPIModelID()
 		summaryInputRate, summaryOutputRate = model.CostInputPerMTok, model.CostOutputPerMTok
 	}
+	summaryClient := summarizer.New(retryingClient, summarizerModelID, summarizerSystemPrompt)
 	summaryClient.CostInputPerMTok = getenvFloatDefault("SUMMARIZER_COST_INPUT_PER_MTOK", summaryInputRate)
 	summaryClient.CostOutputPerMTok = getenvFloatDefault("SUMMARIZER_COST_OUTPUT_PER_MTOK", summaryOutputRate)
 	log.Printf("summarizer: model=%s (conversation and web evidence summaries)", summarizerModelID)
 	authStore := auth.NewPostgresStore(pgDB)
-	// The Manual picker follows Poe's releases (package modelcatalog):
+	// The Manual picker follows Polza's releases (package modelcatalog):
 	// fetched now, then again when someone opens the app and the list is
-	// over one hour old. MODEL_CATALOG_LIVE=false keeps
-	// the checked-in Poe snapshot.
+	// over ten minutes old. MODEL_CATALOG_LIVE=false keeps
+	// the checked-in Polza snapshot.
 	if os.Getenv("MODEL_CATALOG_LIVE") != "false" {
-		liveModels = modelcatalog.NewPoe(catalog)
+		liveModels = modelcatalog.New(catalog)
 		go func() {
 			if _, err := liveModels.Refresh(context.Background(), false); err != nil {
-				log.Printf("server: model list from Poe: %v (serving the Poe snapshot until the next try)", err)
+				log.Printf("server: model list from Polza: %v (serving the Polza snapshot until the next try)", err)
 			}
 		}()
 	}
@@ -289,9 +257,9 @@ func main() {
 		Summarizer:           summaryClient,
 		SummaryTriggerTokens: summaryTriggerTokens,
 		SummaryTailMessages:  summaryTailMessages,
-		// Every catalog provider tag routes through the same PoeClient
-		// -- Poe serves all of them. Each catalog entry's api_model_id
-		// (configs/models.json) is a Poe model slug.
+		// Every catalog provider tag routes through the same PolzaClient
+		// -- Polza serves all of them. Each catalog entry's api_model_id
+		// (configs/models.json) is a Polza model slug.
 		Generators: map[string]provider.Client{
 			"anthropic": generationClient,
 			"openai":    generationClient,
@@ -310,17 +278,17 @@ func main() {
 		Attachments: attachment.NewPostgresStore(pgDB),
 		// Web access: pages the model reads are fetched by this server and
 		// kept per chat (db/migrations/0009_web_pages.sql); searches run on
-		// Poe's Perplexity-Search bot, using the request's existing Poe key.
-		Fetcher:          &webfetch.Fetcher{},
-		PoeSearch:        nativeSearchClient(),
-		PoeSearchCostUSD: getenvFloatDefault("POE_SEARCH_COST_USD", 0.0061),
+		// Perplexity Sonar Pro via Polza, using the request's existing Polza key.
+		Fetcher:            &webfetch.Fetcher{},
+		SonarSearch:        polzaClient,
+		SonarSearchCostUSD: getenvFloatDefault("SONAR_SEARCH_COST_USD", 0.15),
 		// A terminal on this machine for the models (server/terminal.go):
 		// on by default, TERMINAL_ENABLED=false turns it off. See
 		// terminalRunner.
 		Terminal: terminalRunner(),
 		// Image models (kind "image" in configs/models.json) make pictures
-		// through Poe's non-streaming media endpoints on the user's key.
-		Images: nativeMediaClient(),
+		// through Polza's non-streaming media endpoints on the user's key.
+		Images: &imagegen.Client{},
 		// Preferences follow the user between devices
 		// (db/migrations/0012_user_settings.sql).
 		Settings:         settings.NewPostgresStore(pgDB),
@@ -491,7 +459,7 @@ func titleModelID(setting string) string {
 }
 
 // webSearcher is the SearXNG instance web_search runs on (SEARXNG_URL);
-// nil when unset, which leaves searches on Poe's web plugin.
+// nil when unset, which leaves searches on Polza's web plugin.
 func webSearcher(baseURL string) server.WebSearcher {
 	if strings.TrimSpace(baseURL) == "" {
 		return nil
@@ -544,30 +512,4 @@ func getenvDurationDefault(key string, def time.Duration) time.Duration {
 		log.Fatalf("%s must be positive", key)
 	}
 	return d
-}
-
-// Explicit environment aliases override the deployment's public-bot mapping.
-func loadPoeBotFallbacks(path string) (map[string]string, error) {
-	raw, configured := os.LookupEnv("POE_BOT_FALLBACKS")
-	if !configured {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return nil, fmt.Errorf("read Poe bot aliases: %w", err)
-		}
-		raw = string(data)
-	}
-	return provider.ParsePoeBotAliases(raw)
-}
-
-func nativeMediaClient() *imagegen.Client {
-	client := imagegen.NewPoeClient()
-	client.BotQuery = os.Getenv("POE_TRANSPORT") != "compatibility"
-	return client
-}
-
-func nativeSearchClient() *provider.PoeClient {
-	client := provider.NewPoeClient(os.Getenv("POE_API_KEY"))
-	client.BotQuery = true
-	client.MaxTokens = 16000
-	return client
 }

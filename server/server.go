@@ -213,15 +213,15 @@ type Server struct {
 	// Web access (see websearch.go). Fetcher downloads pages for the
 	// web_fetch tool (nil: a default webfetch.Fetcher); Pages keeps what was
 	// read per chat (nil: nothing is kept); Searcher runs web_search on
-	// the server's own SearXNG (nil: Poe's web plugin, through
+	// the server's own SearXNG (nil: Polza's web plugin, through
 	// WebSearchModelID, the catalog model that runs each search there;
 	// empty: defaultWebSearchModelID).
-	Fetcher          *webfetch.Fetcher
-	Pages            pagestore.Store
-	PoeSearch        provider.Client
-	PoeSearchCostUSD float64
-	Searcher         WebSearcher
-	WebSearchModelID string
+	Fetcher            *webfetch.Fetcher
+	Pages              pagestore.Store
+	SonarSearch        provider.Client
+	SonarSearchCostUSD float64
+	Searcher           WebSearcher
+	WebSearchModelID   string
 
 	// Terminal runs commands and scripts on this machine for the
 	// run_command and run_script tools (terminal.go), for the users it
@@ -242,7 +242,7 @@ type Server struct {
 	// answer that image generation isn't available.
 	Images *imagegen.Client
 
-	// BalanceURL is Poe's balance endpoint for GET /account/balance
+	// BalanceURL is Polza's balance endpoint for GET /account/balance
 	// (workspace.go); empty means the real one.
 	BalanceURL string
 
@@ -250,7 +250,7 @@ type Server struct {
 	// (compact.go). Nil: settings stay in each browser.
 	Settings settings.Store
 
-	// Models keeps the catalog current with Poe's releases (models.go);
+	// Models keeps the catalog current with Polza's releases (models.go);
 	// when set, it is the catalog every lookup and route uses, with
 	// Router's weights. Nil: Router's catalog, fixed at startup.
 	Models *modelcatalog.Live
@@ -260,7 +260,7 @@ type Server struct {
 	streams streamRegistry
 }
 
-// providerKeyHeader carries the user's own Poe key on chat requests.
+// providerKeyHeader carries the user's own Polza key on chat requests.
 // It is used for that one request and never stored server-side.
 const providerKeyHeader = "X-Provider-Key"
 
@@ -354,6 +354,7 @@ type chatRequest struct {
 	// "off" (see webToolsFor). Empty means off.
 	WebSearch      string `json:"web_search,omitempty"`
 	SearchProvider string `json:"search_provider,omitempty"`
+	Flex           bool   `json:"flex,omitempty"`
 	SearchMode     bool   `json:"search_mode,omitempty"`
 	// ExecuteOn is where the terminal tools run: "server" (the default)
 	// or "computer", the user's own through the desktop app (device.go).
@@ -755,7 +756,7 @@ func (s *Server) handleConversationHistory(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	cleanPoeThinkingHistory(page.Messages)
+	cleanHistoricalThinkingHistory(page.Messages)
 	response := conversationHistoryResponse{ConversationID: conversationID, Messages: page.Messages, NextCursor: page.NextCursor, CompactedThroughID: s.compactedThroughID(r, identity.UserID, conversationID)}
 	data, err := json.Marshal(response)
 	if err != nil {
@@ -1038,14 +1039,6 @@ func decodeChatRequest(w http.ResponseWriter, r *http.Request, plans map[string]
 // finding). Add a new case here, not a bare error string at the call
 // site, for any future error that's genuinely meant to reach the client.
 func clientErrorMessage(err error) string {
-	var service *provider.BotServiceError
-	if errors.As(err, &service) {
-		return service.Error()
-	}
-	var denied *provider.BotAccessDenied
-	if errors.As(err, &denied) {
-		return denied.Error()
-	}
 	var friendly userError
 	if errors.As(err, &friendly) {
 		return friendly.text
@@ -1065,7 +1058,7 @@ func clientErrorMessage(err error) string {
 	return "an internal error occurred processing this request"
 }
 
-// vendorErrorMessage turns a Poe refusal into something the user can act
+// vendorErrorMessage turns a Polza refusal into something the user can act
 // on. Requests run on the user's own key, so the vendor's own explanation
 // (bad key, empty balance, unknown model) is about their account and is
 // safe -- and necessary -- to show. 5xx bodies stay hidden.
@@ -1077,11 +1070,11 @@ func vendorErrorMessage(err error) string {
 	detail := provider.VendorMessage(statusErr.Body)
 	switch statusErr.StatusCode {
 	case http.StatusUnauthorized, http.StatusForbidden:
-		return "Poe rejected your API key. Check it in Settings → Account."
+		return "Polza rejected your API key. Check it in Settings → Account."
 	case http.StatusPaymentRequired:
-		return "Your Poe balance is too low for this request. Top it up on poe.com."
+		return "Your Polza balance is too low for this request. Top it up on polza.ai."
 	case http.StatusTooManyRequests:
-		return "Poe is rate limiting this key. Wait a moment and try again."
+		return "Polza is rate limiting this key. Wait a moment and try again."
 	}
 	if detail == "" {
 		detail = http.StatusText(statusErr.StatusCode)
@@ -1089,7 +1082,7 @@ func vendorErrorMessage(err error) string {
 	if len([]rune(detail)) > 300 {
 		detail = string([]rune(detail)[:300]) + "…"
 	}
-	return fmt.Sprintf("Poe: %s (HTTP %d)", detail, statusErr.StatusCode)
+	return fmt.Sprintf("Polza: %s (HTTP %d)", detail, statusErr.StatusCode)
 }
 
 func (s *Server) handleChat(w http.ResponseWriter, r *http.Request, identity auth.Identity) {
@@ -1160,6 +1153,7 @@ type regenerateRequest struct {
 	Instructions     string `json:"instructions,omitempty"`
 	WebSearch        string `json:"web_search,omitempty"`
 	SearchProvider   string `json:"search_provider,omitempty"`
+	Flex             bool   `json:"flex,omitempty"`
 	SearchMode       bool   `json:"search_mode,omitempty"`
 	ExecuteOn        string `json:"execute_on,omitempty"`
 	Approval         string `json:"approval,omitempty"`
@@ -1220,6 +1214,7 @@ func (s *Server) handleRegenerateStream(w http.ResponseWriter, r *http.Request, 
 		Instructions:        input.Instructions,
 		WebSearch:           input.WebSearch,
 		SearchProvider:      input.SearchProvider,
+		Flex:                input.Flex,
 		SearchMode:          input.SearchMode || history[len(history)-2].SearchMode,
 		ExecuteOn:           input.ExecuteOn,
 		Approval:            input.Approval,
@@ -1686,11 +1681,15 @@ func (s *Server) routeAndCall(ctx context.Context, req chatRequest, prepared pre
 		callCtx := ctx
 		if r, ok := reasoningFor(model, req.ReasoningEffort, req.ExtendedThinking); ok {
 			callCtx = provider.WithReasoning(callCtx, r)
-		} else if model.Poe && (req.ExtendedThinking == nil || *req.ExtendedThinking) {
+		} else if req.ExtendedThinking == nil || *req.ExtendedThinking {
 			if note := fallbackEffortNote(req.ReasoningEffort); note != "" {
 				messages = withSystemNote(messages, note)
 			}
 		}
+		if req.Flex && len(model.FlexRoutes) == 0 {
+			return result, model, webAnswer{}, userErrorf("Flex is unavailable for this model. Turn Flex off and retry.")
+		}
+		callCtx = provider.WithFlexRoutes(callCtx, model.ResolveAPIModelID(), model.FlexRoutes, req.Flex)
 		generate := func(ctx context.Context, messages []provider.Message) (provider.GenerateResult, error) {
 			return s.billedCall(ctx, req, prepared.plan, generationPool(result, model), model.CostInputPerMTok, model.CostOutputPerMTok, model.MaxOutputTokens, gen, model.ResolveAPIModelID(), messages, call)
 		}
@@ -1978,7 +1977,7 @@ func (s *Server) handle(ctx context.Context, req chatRequest, plan limits.PlanLi
 	if err := s.loadCustomModel(ctx, &req); err != nil {
 		return chatResponse{}, err
 	}
-	ctx = provider.WithPoeRequest(ctx)
+
 	s.knowModel(ctx, req.ManualModelID)
 	if err := s.validateRequest(req); err != nil {
 		return chatResponse{}, err
@@ -2040,7 +2039,7 @@ func (s *Server) handleStream(ctx context.Context, req chatRequest, plan limits.
 	if err := s.loadCustomModel(ctx, &req); err != nil {
 		return err
 	}
-	ctx = provider.WithPoeRequest(ctx)
+
 	s.knowModel(ctx, req.ManualModelID)
 	if err := s.validateRequest(req); err != nil {
 		return err

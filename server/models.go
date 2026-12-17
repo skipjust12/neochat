@@ -14,11 +14,11 @@ import (
 )
 
 // The Manual picker's model list. GET /models answers from the live
-// catalog (package modelcatalog), refreshing it from Poe first when it's
+// catalog (package modelcatalog), refreshing it from Polza first when it's
 // older than its TTL -- so opening the app brings in models released since
-// -- but waiting at most modelsWait for that: a slow Poe gets the list as
+// -- but waiting at most modelsWait for that: a slow Polza gets the list as
 // it was. POST /models/refresh (Settings -> General -> Refresh) fetches
-// right away. Poe is asked at most once per cooldown however many people
+// right away. Polza is asked at most once per cooldown however many people
 // open the app or press Refresh.
 
 const (
@@ -28,6 +28,7 @@ const (
 )
 
 type modelEntry struct {
+	Flex             bool     `json:"flex,omitempty"`
 	ReasoningControl bool     `json:"reasoning_control"`
 	URL              string   `json:"url,omitempty"`
 	Custom           bool     `json:"custom,omitempty"`
@@ -111,7 +112,7 @@ func (s *Server) handleModelsRefresh(w http.ResponseWriter, r *http.Request, ide
 	state, err := s.Models.Refresh(r.Context(), true)
 	if err != nil {
 		log.Printf("server: refresh models for user_id=%s: %v", identity.UserID, err)
-		http.Error(w, "Couldn't reach Poe for the model list. Try again in a minute.", http.StatusBadGateway)
+		http.Error(w, "Couldn't reach Polza for the model list. Try again in a minute.", http.StatusBadGateway)
 		return
 	}
 	writeModelsState(w, state)
@@ -140,18 +141,18 @@ func encodeModels(w http.ResponseWriter, response modelsResponse) {
 }
 
 // modelEntries is the picker's view of a catalog, in catalog order:
-// unlisted Poe bots remain selectable, and recent additions are marked new.
+// Filter retired entries and mark recent additions.
 func modelEntries(catalog router.Catalog, retired map[string]bool, added map[string]time.Time) []modelEntry {
 	entries := make([]modelEntry, 0, len(catalog.Models))
 	for _, m := range catalog.Models {
-		if retired[m.ID] && !m.Poe {
+		if retired[m.ID] {
 			continue
 		}
 		inputs := m.InputModalities
 		if len(inputs) == 0 {
 			inputs = []string{"text"}
 		}
-		entry := modelEntry{ReasoningControl: supportsReasoningControl(m), URL: poeModelURL(m), ContextWindow: m.ContextWindow, Unstable: m.Unstable, Unavailable: m.Unavailable || retired[m.ID], ID: m.ID, Name: modelName(m), Provider: m.Provider, Tier: modelTier(m), Kind: m.Kind, Inputs: inputs, Legacy: m.Legacy}
+		entry := modelEntry{Flex: len(m.FlexRoutes) > 0, Description: m.Description, ReasoningControl: supportsReasoningControl(m), URL: polzaModelURL(m), ContextWindow: m.ContextWindow, Unstable: m.Unstable, Unavailable: m.Unavailable || retired[m.ID], ID: m.ID, Name: modelName(m), Provider: m.Provider, Tier: modelTier(m), Kind: m.Kind, Inputs: inputs, Legacy: m.Legacy}
 		if m.Kind == router.KindVideo {
 			entry.Video, entry.MaxReferences = m.Video, m.MaxReferenceImages
 		}
@@ -178,9 +179,5 @@ func modelTier(m router.Model) string {
 }
 
 func supportsReasoningControl(m router.Model) bool {
-	if m.Poe {
-		return m.PoeReasoningParameter == "thinking_budget" ||
-			(m.PoeReasoningParameter != "" && len(m.PoeReasoningValues) > 0)
-	}
 	return m.Reasoning != ""
 }

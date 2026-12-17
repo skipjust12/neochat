@@ -72,7 +72,7 @@ const PolzaBaseURL = "https://polza.ai/api/v1"
 
 // ErrMissingAPIKey is returned when neither the request context nor the
 // client carries a Polza key -- the user has not added one in Settings.
-var ErrMissingAPIKey = errors.New("provider: no Poe API key configured")
+var ErrMissingAPIKey = errors.New("provider: no Polza API key configured")
 
 // NewPolzaClient builds a client against the real Polza API. fallbackKey
 // may be empty: per-user keys arrive through WithAPIKey.
@@ -189,7 +189,31 @@ type polzaReasoning struct {
 	EffortLevel string `json:"effort_level,omitempty"`
 }
 
+type flexKey struct{}
+type routing struct {
+	Only           []string `json:"only,omitempty"`
+	Ignore         []string `json:"ignore,omitempty"`
+	AllowFallbacks bool     `json:"allow_fallbacks"`
+}
+type selection struct {
+	model  string
+	routes routing
+}
+
+// Scope routing to the selected model. A helper like Sonar uses its own providers.
+func WithFlexRoutes(ctx context.Context, model string, routes []string, enabled bool) context.Context {
+	if len(routes) == 0 {
+		return ctx
+	}
+	policy := routing{Ignore: routes, AllowFallbacks: true}
+	if enabled {
+		policy = routing{Only: routes}
+	}
+	return context.WithValue(ctx, flexKey{}, selection{model, policy})
+}
+
 type polzaChatRequest struct {
+	Provider  *routing           `json:"provider,omitempty"`
 	Model     string             `json:"model"`
 	Messages  []polzaChatMessage `json:"messages"`
 	MaxTokens int                `json:"max_tokens,omitempty"`
@@ -245,12 +269,18 @@ type polzaError struct {
 }
 
 type polzaChatResponse struct {
+	Citations     []string `json:"citations"`
+	SearchResults []struct {
+		URL   string `json:"url"`
+		Title string `json:"title"`
+	} `json:"search_results"`
 	Choices []struct {
 		Message struct {
-			Content     string          `json:"content"`
-			Annotations json.RawMessage `json:"annotations"`
-			ToolCalls   []polzaToolCall `json:"tool_calls"`
-			Reasoning   string          `json:"reasoning"`
+			ReasoningDetails []json.RawMessage `json:"reasoning_details"`
+			Content          string            `json:"content"`
+			Annotations      json.RawMessage   `json:"annotations"`
+			ToolCalls        []polzaToolCall   `json:"tool_calls"`
+			Reasoning        string            `json:"reasoning"`
 		} `json:"message"`
 		FinishReason     string            `json:"finish_reason"`
 		ReasoningDetails []json.RawMessage `json:"reasoning_details"`
@@ -293,6 +323,9 @@ type polzaStreamChunk struct {
 func (c *PolzaClient) buildRequest(ctx context.Context, apiModelID string, messages []Message, stream bool) polzaChatRequest {
 	messages = toolImageMessages(messages)
 	req := polzaChatRequest{Model: apiModelID, MaxTokens: outputLimit(ctx, c.MaxTokens), Stream: stream}
+	if sel, ok := ctx.Value(flexKey{}).(selection); ok && sel.model == apiModelID {
+		req.Provider = &sel.routes
+	}
 	if stream {
 		req.StreamOptions = &polzaStreamOptions{IncludeUsage: true}
 	}
@@ -426,6 +459,15 @@ func (c *PolzaClient) Generate(ctx context.Context, apiModelID string, messages 
 	}
 	var details reasoningDetails
 	details.add(choice.ReasoningDetails)
+	if len(choice.ReasoningDetails) == 0 {
+		details.add(choice.Message.ReasoningDetails)
+	}
+	for _, item := range resp.SearchResults {
+		result.Citations = appendCitations(result.Citations, []WebResult{{URL: item.URL, Title: item.Title}})
+	}
+	for _, link := range resp.Citations {
+		result.Citations = appendCitations(result.Citations, []WebResult{{URL: link}})
+	}
 	result.ReasoningDetails = details.raw()
 	logWebPlugin(ctx, apiModelID, resp.Provider, result)
 	logCache(apiModelID, result)
@@ -512,6 +554,7 @@ func (c *PolzaClient) GenerateStream(ctx context.Context, apiModelID string, mes
 		// paragraph break (see WithParagraphBreak).
 		pendingBreak := paragraphBreakFromContext(ctx)
 
+		ended := false
 		scanner := bufio.NewScanner(httpResp.Body)
 		scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 		for scanner.Scan() {
@@ -522,6 +565,7 @@ func (c *PolzaClient) GenerateStream(ctx context.Context, apiModelID string, mes
 			}
 			data = strings.TrimSpace(data)
 			if data == "[DONE]" {
+				ended = true
 				break
 			}
 			if data == "" {
@@ -601,6 +645,10 @@ func (c *PolzaClient) GenerateStream(ctx context.Context, apiModelID string, mes
 			return
 		}
 
+		if !ended && final.FinishReason == "" {
+			send(StreamChunk{Err: io.ErrUnexpectedEOF})
+			return
+		}
 		for _, index := range callOrder {
 			acc := calls[index]
 			final.ToolCalls = append(final.ToolCalls, ToolCall{ID: acc.id, Name: acc.name, Arguments: acc.arguments.String()})

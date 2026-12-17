@@ -20,7 +20,7 @@ func TestCustomModelsPersistRouteAndIsolateUsers(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
-		if r.URL.Path != "/chat/completions" || body["model"] != "Claude-Fable-5.2" || r.Header.Get("Authorization") != "Bearer poe-test" {
+		if r.URL.Path != "/chat/completions" || body["model"] != "anthropic/claude-fable-5.2" || r.Header.Get("Authorization") != "Bearer polza-test" {
 			t.Errorf("request: %s %v", r.URL.Path, body)
 		}
 		if body["stream"] == true {
@@ -33,12 +33,12 @@ func TestCustomModelsPersistRouteAndIsolateUsers(t *testing.T) {
 	defer api.Close()
 	s := newDirectServer(t, &polzaStandIn{})
 	s.Settings = settings.NewInMemoryStore()
-	client := provider.NewPoeClient("")
+	client := provider.NewPolzaClient("")
 	client.BaseURL = api.URL
 	s.Generators["anthropic"] = client
 	token, _ := s.Auth.(*auth.InMemoryStore).IssueKey(context.Background(), "u1", "pro")
 	other, _ := s.Auth.(*auth.InMemoryStore).IssueKey(context.Background(), "u2", "pro")
-	body := `{"provider":"anthropic","url":"https://poe.com/Claude-Fable-5.2?share=1","context_window":1048576}`
+	body := `{"provider":"anthropic","url":"https://polza.ai/models/anthropic/claude-fable-5.2?share=1","context_window":1048576}`
 	got := sendJSON(t, s, "POST", "/account/models", token, body, nil)
 	if got.Code != 200 {
 		t.Fatalf("add: %d %s", got.Code, got.Body)
@@ -96,7 +96,7 @@ func TestCustomModelsPersistRouteAndIsolateUsers(t *testing.T) {
 		t.Fatal("explicit restore was not saved")
 	}
 
-	req := chatRequest{UserID: "u1", PlanID: "pro", RequestedMode: "manual", ManualModelID: id, Message: "Hi", providerKey: "poe-test", WebSearch: "off"}
+	req := chatRequest{UserID: "u1", PlanID: "pro", RequestedMode: "manual", ManualModelID: id, Message: "Hi", providerKey: "polza-test", WebSearch: "off"}
 	response, err := fresh.handle(context.Background(), req, fresh.Plans["pro"])
 	if err != nil || response.ResponseText != "Fable answer" {
 		t.Fatalf("non-stream: %+v %v", response, err)
@@ -129,14 +129,14 @@ func TestCustomModelsPersistRouteAndIsolateUsers(t *testing.T) {
 }
 
 func TestCustomModelValidation(t *testing.T) {
-	for _, input := range []string{"https://evil.example/Bot", "https://poe.com@evil.example/Bot", "http://poe.com/Bot", "https://poe.com/Bot/more", "../Bot", "https://poe.com/%2fBot", ""} {
+	for _, input := range []string{"https://evil.example/Bot", "https://polza.ai@evil.example/Bot", "http://polza.ai/Bot", "https://polza.ai/Bot/more", "../Bot", "https://polza.ai/%2fBot", ""} {
 		if _, err := normalizeCustomModel(customModel{Provider: "openai", URL: input}); err == nil {
 			t.Errorf("accepted %q", input)
 		}
 	}
-	for _, input := range []string{"GPT-6-Luna", "https://poe.com/GPT-6-Luna", "https://poe.com/GPT-6-Luna/api"} {
+	for _, input := range []string{"GPT-6-Luna", "https://polza.ai/models/openai/gpt-6-luna", "openai/gpt-6-luna"} {
 		m, err := normalizeCustomModel(customModel{Provider: "openai", URL: input})
-		if err != nil || m.Handle != "GPT-6-Luna" || m.Name != "GPT-6 Luna" {
+		if err != nil || m.Handle != "openai/gpt-6-luna" || m.Name != "GPT-6 Luna" {
 			t.Errorf("normalize %q: %+v %v", input, m, err)
 		}
 	}
@@ -165,45 +165,5 @@ func TestCustomModelContextValidationAndCatalogOverride(t *testing.T) {
 	}
 	if s.Router.Catalog.Models[0].ContextWindow != base.ContextWindow {
 		t.Fatal("override changed shared catalog")
-	}
-}
-
-func TestCustomModelNativeBotQueryStreaming(t *testing.T) {
-	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/Claude-Fable-5.2" {
-			t.Errorf("path %s", r.URL.Path)
-		}
-		fmt.Fprint(w, "event: text\ndata: {\"text\":\"old\"}\n\nevent: replace_response\ndata: {\"text\":\"new\"}\n\nevent: done\ndata: {}\n\n")
-	}))
-	defer api.Close()
-	s := newDirectServer(t, &polzaStandIn{})
-	s.Settings = settings.NewInMemoryStore()
-	token, _ := s.Auth.(*auth.InMemoryStore).IssueKey(context.Background(), "u1", "pro")
-	got := sendJSON(t, s, "POST", "/account/models", token, `{"provider":"anthropic","url":"https://poe.com/Claude-Fable-5.2","context_window":1048576}`, nil)
-	var list modelsResponse
-	json.Unmarshal(got.Body.Bytes(), &list)
-	if len(list.Models) != 1 {
-		t.Fatalf("add: %s", got.Body)
-	}
-	c := provider.NewPoeClient("")
-	c.BotQuery = true
-	c.BotBaseURL = api.URL
-	s.Generators["anthropic"] = c
-	events, err := collectStream(s, context.Background(), chatRequest{UserID: "u1", PlanID: "pro", Message: "hi", RequestedMode: "manual", ManualModelID: list.Models[0].ID, providerKey: "native-key", WebSearch: "off"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	done := events["done"][0].(chatResponse)
-	if done.ResponseText != "new" {
-		t.Fatalf("done %+v", done)
-	}
-	reset := false
-	for _, event := range events["delta"] {
-		if value, ok := event.(map[string]any); ok && value["reset"] == true {
-			reset = true
-		}
-	}
-	if !reset {
-		t.Fatal("replacement was not sent to browser")
 	}
 }

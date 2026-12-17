@@ -1,8 +1,8 @@
-# AI aggregator with depth-based modes, not model-based modes
+# NeoChat
 
-"You choose how deep to think. We choose who does the thinking."
+Personal chat client for [Polza](https://polza.ai). [Run locally](docs/running-locally.md) · [Models, Flex and tools](docs/polza.md)
 
-A solo-built, production-grade routing engine for LLM chat: config-driven auto-routing across vendors, spend limits with a guaranteed-margin design, circuit breakers, idempotency, streaming, and Postgres/Redis-backed state throughout. Built as an engineering exercise and portfolio piece — evaluated as a consumer SaaS, and deliberately not launched as one. Reasoning below.
+Use Settings → Account to enter your Polza key. Choose a model in Manual mode. The router design notes below describe the earlier subscription prototype.
 
 ## Table of contents
 
@@ -32,7 +32,7 @@ Worth writing down honestly why that doesn't hold up, since the architecture bel
 
 **Where the problem is real, it's not a consumer problem.** Frontier models have converged enough on general quality that picking between top-tier models for an everyday question is mostly a style/personality choice, not a capability choice — a consumer won't reliably perceive the difference. The gap that *is* large and measurable shows up in agentic/coding workloads (terminal use, long tool chains, structured code gen), and the people who care about that are developers, not the "which model?" confused end user this product was originally aimed at.
 
-**Precedent already answered this.** Poe has run this exact positioning — cross-vendor aggregation, single subscription, intelligent routing — since 2023, backed by Quora's capital, and stayed a niche product for AI enthusiasts. It never went mass-market. If three years and real funding couldn't do it, a solo project isn't going to out-execute that on this axis.
+
 
 **The market that *does* exist for this is B2B infra, and it's already won.** Model routing has real, large, fast-growing demand — OpenRouter raised $113M at a $1.3B valuation in May 2026 and was reportedly acquired by Stripe for $7B+ a few months later; Ramp shipped its own router; Cursor, Meta, and others are building theirs. But the demand driving all of that is enterprise/developer cost control on API spend (agents burning unpredictable token budgets), not consumer confusion in a chat UI. That space is real — and it's not a space a nameless solo project enters against a $7B incumbent with a three-year head start and enterprise trust already built.
 
@@ -58,7 +58,7 @@ Plus voice, image, and a full chat UI feature set. Cheap models are used for rou
 
 ### Routing pipeline
 
-Manual mode sends the request to the selected Poe model, with no classification or moderation model calls. It is the default (`ROUTER_ENABLED` unset).
+Manual mode sends the request to the selected Polza model, with no classification or moderation model calls. It is the default (`ROUTER_ENABLED` unset).
 
 Optional catalog routing (`ROUTER_ENABLED=true`) uses a fixed local general/answer profile and the configured tier weights. It does not infer the task from the message. Explicit tier choices, context limits, spend limits and circuit failover remain supported; choose image/video models manually.
 
@@ -149,7 +149,7 @@ Things worth baking in early because retrofitting them on a live system later is
 
 1. **Model catalog as data, not code** — done. Models, weights, prices, provider params live in the config system; adding a model is a config edit, not a deploy.
 2. **Provider abstraction layer** — done. `ModelProvider`-style interface behind which OpenRouter or direct vendor APIs can sit, so a hybrid-sourcing migration isn't a rewrite.
-3. **Request-level idempotency and cancellation** — done, and verified with tests, not just assumed. `r.Context()` propagates from the HTTP handler through generation to the outbound Poe call; cancellation and stream-stop tests cover this. Idempotency (`idempotency/`, Redis-backed): a client retry with the same `idempotency_key` replays the original response instead of triggering a second charge; a concurrent/retried request arriving mid-flight is rejected outright rather than raced.
+3. **Request-level idempotency and cancellation** — done, and verified with tests, not just assumed. `r.Context()` propagates from the HTTP handler through generation to the outbound Polza call; cancellation and stream-stop tests cover this. Idempotency (`idempotency/`, Redis-backed): a client retry with the same `idempotency_key` replays the original response instead of triggering a second charge; a concurrent/retried request arriving mid-flight is rejected outright rather than raced.
 4. **Circuit breaker / per-model health tracking** — done, including failover. `provider.CircuitBreakerClient` fast-fails a model after consecutive failures for a cooldown period; `router.Route` takes an `excludedModelIDs` set so a failed model gets excluded and the request retried on a healthy alternative (bounded attempts). Manual mode is the one exception — no substitute exists for a model requested by name.
 5. **Conversation storage schema built for migration** — done (`conversation/`, Postgres-backed). Every stored assistant turn records which model answered it.
 6. **Stateless app layer** — done. Every store (spend limits, idempotency, conversation, cost log) is Redis/Postgres-backed; a second server instance against the same database would already share state correctly.
@@ -177,15 +177,15 @@ Known, not all resolved:
 - Go router: implemented — feature-based scoring, hard filters, manual-mode passthrough, deterministic cost-tie breaking, spend-lock override, circuit-breaker-aware failover.
 - Spend limits: implemented, Redis-backed, 30-day rolling cap per plan.
 - Chat personas: implemented end to end (tone picker in Settings → server persona prompts in `prompts/<Name>.md`); prompt text still to be written.
-- Model provider: Poe (`provider.PoeClient`). Chat, helper calls, media and balance use Poe. See [migration and API details](docs/poe-migration.md). Users save their own Poe key in Settings → Account.
+- Polza handles chat, summaries, titles, web search, media and account balance.
 - File attachments: images (PNG/JPEG/GIF/WebP), videos (MP4/MOV/WebM, up to 50 MB, for Gemini), PDF/DOCX and text/code files. Uploaded via `POST /files` into Postgres, sent to the model as native image/file parts (text files inlined, so any model reads them), re-sent on later turns, deleted with the chat. Models that can't read a file type say so before anything is sent.
-- Image generation: image bots use Poe non-streaming APIs. References and follow-up edits remain supported where the bot accepts them; generated files stay with the chat. A separate media key is optional.
-- Video generation: Poe media bots support generation and reference editing; native video models use create/poll/content endpoints. Choices follow model metadata, and unlisted bots remain selectable. Long reference clips are trimmed to ten seconds with ffmpeg.
+- Image generation uses the Polza Media API with reference images and follow-up editing.
+- Video tools remain available for manually added compatible Polza video models.
 - Chat names: the first message of a new chat also goes to a cheap model (`TITLE_MODEL`, default `gpt-6-luna`, on the user's chat key, billed like web searches), which names the chat in a few words in the user's language. The name reaches the asking device while the answer is still being written and every other device over `GET /events` (`title`); it is stored only if the user hasn't named the chat first (`server/title.go`).
 - Artifacts: a complete HTML page a model writes (```html with a whole document; the core prompt teaches when to make one) appears as a card and opens full screen with a Close button. It runs in an iframe sandboxed without same-origin, under its own CSP (`GET /artifact-frame`).
 - LaTeX formulas ($…$, $$…$$, \(…\), \[…\]) rendered with a vendored KaTeX.
 - Search through every chat's titles and messages (`GET /conversations/search`); the sidebar lists all chats, no longer the latest 100. Projects can be deleted, and their chats move back to Recent.
-- Settings → Usage shows the Poe key’s point balance (`GET /account/balance`); old RUB alert thresholds are not reused.
+- Settings → Usage displays the available balance in rubles.
 - Replies survive a dropped connection: generation runs detached from the request, the client rejoins the numbered stream (`GET /chat/stream/{id}?after=N`) up to five times with "Streaming interrupted, retrying (n/5)", a new page opens a fresh chat, live saved replies can be opened from the sidebar, and Stop is explicit (`POST /chat/stop`).
 - The model's thinking streams along with the answer and opens on a tap on what it's doing ("Pondering", "Thought for N seconds"); it's kept with the answer.
 - Replies are live on every device: `GET /events` announces them, an open chat follows the reply as it's written, the sidebar marks chats with a reply in progress, and Stop works from any device.
@@ -194,12 +194,12 @@ Known, not all resolved:
 - Unread replies: a chat whose reply finished where nobody was looking (another device, a page in the background) shows a dot in the sidebar until it's opened on any device (`POST /conversations/{id}/read`, `read` on `GET /events`, column `conversation_metadata.read_at`).
 - Pictures in a chat (sent and generated) open full screen: zoom with a pinch, double tap or the wheel, swipe or arrow between them, swipe down to close, Download.
 - On phones a new chat starts with the message box at the bottom, where it stays once the chat starts, and without the suggestion list; desktops keep the centered box.
-- Low balance alerts: thresholds in Settings → Usage (300 ₽ and 100 ₽ by default, synced with the other settings). Below the first a note above the message box reads "Low balance approaching", below the second it asks to top up; sending is never blocked.
-- The Manual model list follows Poe’s public metadata hourly, starting from a checked-in snapshot. Unlisted curated bots stay selectable through their exact Poe handles and are excluded from automatic routing. Settings → General → Manage models opens a personal model library with drag/arrow ordering, provider/search filters, editable names, subtitles, tiers, Poe links and context limits. Duplicate review groups matching links or names and lets the user choose a copy to keep. Catalog entries can be hidden/restored/reset; personal models can be removed. These choices sync across devices and survive catalog refreshes.
+- Low balance alerts: thresholds in Settings → Usage (100 ₽ and 20 ₽ by default, synced with the other settings). Below the first a note above the message box reads "Low balance approaching", below the second it asks to top up; sending is never blocked.
+- The Manual picker starts from the curated catalog. Refresh checks the Polza API for new releases. You can also add model IDs and reorder the list.
 - Settings sync: tone, instructions, language, theme, the default model and web search follow the user between devices (`GET/PUT /account/settings`, table `user_settings`). API keys never leave the browser.
 - "+" → Compact: after a yes/no confirmation, GPT-6 Luna (on the user's key) folds everything but the last exchange into the chat's summary (`POST /conversations/{id}/compact`); later turns send the summary instead, and the thread marks where it happened.
 - Incognito keeps the home greeting, reading "Incognito mode"; the thinking label rotates every 10s through Fabrication, Hallucinating, Thinking, Overthinking, Pondering, Calculating, Predicting, Cooking, Synthesizing, Decoding, Guessing and Brewing.
-- Prompt caching: production Bot Query does not expose measured cache usage; counters remain unknown. Internal USD usage is estimated, and actual Poe charges are points.
+- Prompt caching uses explicit Claude breakpoints and automatic caching on supported routes. Usage includes cache reads and writes when reported.
 - Streamed answers fade in as they arrive (240 ms per piece, off with reduced motion), at the stream's own pace.
 - A long paste (3000+ characters or 50+ lines) becomes a "Pasted text" attachment instead of filling the message box; a click previews it, with "Paste as text" to put it back. In the thread, text files open in the same preview (Copy, Download), and long messages fold to their first lines behind "Show more".
 - Code blocks show their language and a Copy button and are highlighted by a vendored highlight.js.
@@ -207,7 +207,7 @@ Known, not all resolved:
 - Vision-capable models can inspect a rendered PNG/JPEG/WebP/GIF themselves with `view_image(path)`, correct it and inspect it again before `show_image`. Inspections send image bytes only to the active model context; they create no chat image or downloadable attachment. The activity stays in the thinking block. Both server and connected-computer files are supported.
 - Chat prompts retain Linux/bash/Python terminal guidance, error handling, files, inline images and artifacts. Windows-specific and MCP guidance has been removed; MCP tools are not exposed to models.
 - Questionnaires: on open-ended requests a model can ask a few questions first (`ask_user`). They open as a panel above the composer (in its place on phones), with single and multiple choice and a field for the user's own answer on every question, and go back to the model as a `Q: … / A: …` message.
-- Web search and page reading: `web_search` advertises queries (1–5), while legacy query calls remain accepted; `web_fetch` accepts url/offset or pages (1–4), with ordered independent results/errors. All chats share four outbound slots, with temporary slower operation after rate-limit failures. Repeated queries and page windows are cached within an answer; parallel offsets share one page download. Normal budgets are 24 searches and 12 reads. Typing `@search` adds a removable Search mode chip beside quotes/files and forces web search for that message, raising budgets to 30/20. Recent web outputs stay verbatim for at least four following model steps in Search mode (seven normally). Older evidence is eligible for a source-grounded summary only when raw web output exceeds 32,000 characters in Search mode (64,000 normally), with at least 8,000 eligible characters accumulated. A bounded batch is summarized by the configured `SUMMARIZER_API_MODEL_ID` (GPT-6 Luna by default, pinned to Luna in Docker Compose), using the user’s key; this adds a paid helper call logged separately as `web_summary`. The helper receives complete selected outputs, and original source links/excerpts remain alongside each digest. Empty, malformed, truncated or failed summaries keep the original evidence; failures disable further summary attempts for that answer. Notes remain optional, and full cached pages can be re-read. Settings → General → Search provider offers Perplexity-Search (default) or Poe’s built-in Responses search. With web search On, Perplexity supplies initial evidence before the answer, while Poe receives a required built-in search tool. Poe controls its own native search steps. NeoChat’s custom page reads keep their usual limits.
+- Choose Perplexity Sonar Pro or the Polza web plugin. Search results and fetched pages appear in the conversation history.
 - Router: switched off for now (`ROUTER_ENABLED` unset). Only Manual mode works — the chosen model is called directly with the selected reasoning effort, tone and custom instructions; other modes answer "Router disabled". Optional catalog routing uses fixed local defaults without auxiliary analysis calls.
 - Streaming: implemented (`POST /chat/stream`), sharing the full pipeline with the non-streaming path.
 - Circuit breaker: implemented and wired into failover.
@@ -215,10 +215,10 @@ Known, not all resolved:
 - Authentication and per-user rate limiting: implemented — API-key auth, browser sessions that keep the web UI signed in for 30 days, no self-serve signup yet.
 - Local dev infrastructure: Docker Compose (Postgres + Redis + the server itself), migrations auto-applied on startup, documented in `docs/running-locally.md`.
 
-What's *not* here, deliberately: a production deployment, a payments integration, a signup flow, or a UI. This is the backend/engineering half of the idea, built far enough to be a real demonstration of the pattern — not a shipped product, for the reasons above.
 
 
-Search now uses `Perplexity-Search` via native Poe Bot Query and the request's existing key. It does not require a Perplexity key. Up to five unique queries requested in the same model step share one provider call, even across separate tool calls; later research steps can issue additional batches. Limits still count distinct queries (24 normally, 30 in Search mode), not provider calls. Fetch limits remain 12/20. Query activity remains pending throughout the provider call; links and raw search output persist in the thinking block. Shared raw evidence is passed to the model once per batch and compacted later using the existing policy. No automatic retry or SearXNG fallback is used. `POE_SEARCH_COST_USD` configures an internal per-call estimate, default $0.0061; actual Poe charges must be checked in Poe. Native multi_query point billing and search quality require a live-key check.
+
+- A subagent can review a separate task using the selected model. It receives only the delegated task and has no access to the terminal.
 
 
 ## License

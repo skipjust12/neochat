@@ -17,31 +17,27 @@ import (
 	"neochat/provider"
 )
 
-func TestPoeSearchMergesSingletonsAndKeepsSearching(t *testing.T) {
+func TestSonarSearchMergesSingletonsAndKeepsSearching(t *testing.T) {
 	var calls atomic.Int32
 	started := make(chan struct{}, 4)
 	release := make(chan struct{})
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		if req.URL.Path != "/Perplexity-Search" || req.Header.Get("Authorization") != "Bearer user-poe-key" {
+		if req.URL.Path != "/chat/completions" || req.Header.Get("Authorization") != "Bearer user-polza-key" {
 			t.Errorf("route/auth %s", req.URL.Path)
 		}
 		var body map[string]any
 		if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
-		query := body["query"].([]any)
+		query := body["messages"].([]any)
 		if len(query) != 1 || body["tools"] != nil {
 			t.Error("search received chat history/tools")
 		}
 		turn := query[0].(map[string]any)
-		params := turn["parameters"].(map[string]any)
-		multi := turn["content"].(string)
+		multi := strings.SplitN(turn["content"].(string), "\n", 2)[1]
 		n := calls.Add(1)
-		if n <= 2 && (params["multi_query_mode"] != true || len(strings.Split(multi, "\n")) != map[bool]int{true: 5, false: 2}[strings.HasPrefix(multi, "q0")]) {
-			t.Errorf("unexpected native batch %q", multi)
-		}
-		if params["max_results"] != float64(10) {
-			t.Error(params)
+		if body["model"] != "perplexity/sonar-pro" || n <= 2 && len(strings.Split(multi, "\n")) != map[bool]int{true: 5, false: 2}[strings.HasPrefix(multi, "q0")] {
+			t.Errorf("unexpected Sonar batch %q", multi)
 		}
 		started <- struct{}{}
 		select {
@@ -49,17 +45,15 @@ func TestPoeSearchMergesSingletonsAndKeepsSearching(t *testing.T) {
 		case <-req.Context().Done():
 			return
 		}
-		w.Header().Set("Content-Type", "text/event-stream")
-		fmt.Fprint(w, "event: json\ndata: {\"results\":[{\"title\":\"OpenAI official\",\"url\":\"https://openai.com/\",\"snippet\":\"Verified search evidence\"}]}\n\nevent: done\ndata: {}\n\n")
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"Verified search evidence [OpenAI](https://openai.com/)"},"finish_reason":"stop"}],"citations":["https://openai.com/"],"usage":{"cost_rub":"1.0"}}`)
 	}))
 	defer upstream.Close()
 	r := newBatchRun(t)
-	r.req.providerKey = "user-poe-key"
+	r.req.providerKey = "user-polza-key"
 	r.prepared.plan = r.s.Plans["pro"]
-	client := provider.NewPoeClient("")
-	client.BotQuery = true
-	client.BotBaseURL = upstream.URL
-	r.s.PoeSearch = client
+	client := provider.NewPolzaClient("")
+	client.BaseURL = upstream.URL
+	r.s.SonarSearch = client
 	var operations []provider.ToolCall
 	for i := 0; i < 7; i++ {
 		operations = append(operations, batchTool(fmt.Sprint(i), "web_search", map[string]any{"query": fmt.Sprintf("q%d", i)}))
@@ -114,19 +108,19 @@ func TestPoeSearchMergesSingletonsAndKeepsSearching(t *testing.T) {
 	}
 }
 
-func TestPoeSearchEvidenceFormats(t *testing.T) {
+func TestSonarSearchEvidenceFormats(t *testing.T) {
 	for _, raw := range []string{`{"results":[{"url":"https://openai.com/","title":"OpenAI"}]}`, "```json\n{\"queries\":[{\"results\":[{\"url\":\"https://openai.com/\",\"title\":\"OpenAI\"}]}]}\n```", "[OpenAI](https://openai.com/)", "Source: https://openai.com/"} {
-		links := parsePoeSearchLinks(raw, nil)
+		links := parseSonarSearchLinks(raw, nil)
 		if len(links) != 1 || links[0].URL != "https://openai.com/" {
 			t.Fatalf("parse failed: %s %+v", raw, links)
 		}
 	}
-	if len(parsePoeSearchLinks(`{"results":[{"url":"file:///secret"}]}`, nil)) != 0 {
+	if len(parseSonarSearchLinks(`{"results":[{"url":"file:///secret"}]}`, nil)) != 0 {
 		t.Fatal("unsafe source URL accepted")
 	}
 }
 
-func TestPoeSearchRefusalIsNotRetriedOrReplaced(t *testing.T) {
+func TestSonarSearchRefusalIsNotRetriedOrReplaced(t *testing.T) {
 	var calls atomic.Int32
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
@@ -137,10 +131,9 @@ func TestPoeSearchRefusalIsNotRetriedOrReplaced(t *testing.T) {
 	r := newBatchRun(t)
 	r.req.providerKey = "key"
 	r.prepared.plan = r.s.Plans["pro"]
-	client := provider.NewPoeClient("")
-	client.BotQuery = true
-	client.BotBaseURL = upstream.URL
-	r.s.PoeSearch = client
+	client := provider.NewPolzaClient("")
+	client.BaseURL = upstream.URL
+	r.s.SonarSearch = client
 	result := r.runTools(context.Background(), []provider.ToolCall{batchTool("s", "web_search", map[string]any{"queries": []string{"one", "two"}})}, nil)
 	if calls.Load() != 1 || !strings.Contains(result[0], "Error:") {
 		t.Fatal("unexpected retry or silent fallback", calls.Load(), result)
@@ -151,7 +144,7 @@ func TestPoeSearchRefusalIsNotRetriedOrReplaced(t *testing.T) {
 }
 
 func TestSearchProviderSelectionAndForcedSearch(t *testing.T) {
-	for _, engine := range []string{"perplexity", "poe"} {
+	for _, engine := range []string{"perplexity", "polza"} {
 		for _, available := range []bool{true, false} {
 			t.Run(fmt.Sprintf("%s/available=%t", engine, available), func(t *testing.T) {
 				r := newBatchRun(t)
@@ -159,21 +152,21 @@ func TestSearchProviderSelectionAndForcedSearch(t *testing.T) {
 				r.req.WebSearch = webSearchOn
 				r.req.Message = "What does this mean?"
 				r.req.Quote = "Company X revenue fell by 15 percent"
-				r.model = router.Model{ID: "test", Poe: true, ToolCalling: true}
+				r.model = router.Model{ID: "test", ToolCalling: true}
 				r.prepared.plan = r.s.Plans["pro"]
 				searchResult := provider.GenerateResult{Text: `{"results":[{"url":"https://example.com/report","snippet":"The value is 123"}]}`}
 				search := &provider.FakeClient{Responses: []provider.GenerateResult{searchResult}}
 				if !available {
 					search.Err = errors.New("search rejected")
 				}
-				r.s.PoeSearch = search
+				r.s.SonarSearch = search
 				calls := 0
 				generate := func(ctx context.Context, messages []provider.Message) (provider.GenerateResult, error) {
 					calls++
 					plugin, gotPlugin := provider.WebPluginFromContext(ctx)
-					if engine == "poe" {
-						if !gotPlugin || !plugin.PoeResponses || !plugin.Required {
-							t.Error("did not force Poe's built-in search")
+					if engine == "polza" {
+						if !gotPlugin || plugin.MaxResults == 0 || !plugin.Required {
+							t.Error("did not force Polza's built-in search")
 						}
 						if available {
 							return provider.GenerateResult{Text: "Found", WebSearches: 1, Citations: []provider.WebResult{{URL: "https://example.com/report"}}}, nil
@@ -195,7 +188,7 @@ func TestSearchProviderSelectionAndForcedSearch(t *testing.T) {
 				if !available && (err == nil || answer.Text != "" || len(answer.Activity) != 1 || answer.Activity[0].Error == "") {
 					t.Fatalf("accepted an unsearched answer: %+v %v", answer, err)
 				}
-				if engine == "poe" && (calls != 1 || len(search.Requests) != 0) {
+				if engine == "polza" && (calls != 1 || len(search.Requests) != 0) {
 					t.Fatal("used the alternate search provider or retried an unsearched answer")
 				}
 				if engine == "perplexity" && !available && calls != 0 {

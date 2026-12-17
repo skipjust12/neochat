@@ -16,7 +16,7 @@ func summaryRun(t *testing.T) (*webRun, []provider.Message, *provider.FakeClient
 	t.Helper()
 	r := newBatchRun(t)
 	r.req.SearchMode = true
-	r.req.providerKey = "user-poe-key"
+	r.req.providerKey = "user-polza-key"
 	r.searchNotes = "optional working notes"
 	fake := &provider.FakeClient{Responses: []provider.GenerateResult{{Text: `{"summaries":[{"id":"old","summary":"The official report confirms total 12345 on 2026-11-27; a secondary source disagrees. https://example.com/report"}]}`, InputTokens: 9000, OutputTokens: 100}}}
 	r.s.Summarizer = summarizer.New(fake, "gpt-6-luna", "conversation summary prompt must not be used here")

@@ -147,8 +147,8 @@ func TestRoute_RealCatalogChangesWinnerByTaskProfile(t *testing.T) {
 	if writingResult.SelectedModelID != "claude-sonnet-5" {
 		t.Fatalf("writing route selected %q, want claude-sonnet-5", writingResult.SelectedModelID)
 	}
-	if softwareResult.SelectedModelID != "gpt-5.6-terra" {
-		t.Fatalf("software route selected %q, want gpt-5.6-terra", softwareResult.SelectedModelID)
+	if softwareResult.SelectedModelID != "gpt-6.1-terra" {
+		t.Fatalf("software route selected %q, want gpt-6.1-terra", softwareResult.SelectedModelID)
 	}
 }
 
@@ -176,7 +176,7 @@ func TestRoute_RealCatalogAvoidsSoftwareGeneratePriceCliff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.SelectedModelID != "gpt-5.6-terra" {
-		t.Fatalf("selected %q, want gpt-5.6-terra inside the quality band", result.SelectedModelID)
+	if result.SelectedModelID != "gpt-6.1-terra" {
+		t.Fatalf("selected %q, want gpt-6.1-terra inside the quality band", result.SelectedModelID)
 	}
 }

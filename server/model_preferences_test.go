@@ -14,7 +14,7 @@ func TestModelLibraryOverridesArePersistentPrivateAndRoutable(t *testing.T) {
 	s.Settings = settings.NewInMemoryStore()
 	token, _ := s.Auth.(*auth.InMemoryStore).IssueKey(context.Background(), "u1", "pro")
 	other, _ := s.Auth.(*auth.InMemoryStore).IssueKey(context.Background(), "u2", "pro")
-	patch := `{"name":"My Luna","description":"For quick work","url":"https://poe.com/My-Public-Luna","provider":"openai","tier":"thinking","context_window":1048576,"legacy":true}`
+	patch := `{"name":"My Luna","description":"For quick work","url":"https://polza.ai/models/openai/my-public-luna","provider":"openai","tier":"thinking","context_window":1048576,"legacy":true}`
 	if got := sendJSON(t, s, "PATCH", "/account/models/gpt-6-luna", token, patch, nil); got.Code != 200 {
 		t.Fatalf("patch %d %s", got.Code, got.Body)
 	}
@@ -23,7 +23,7 @@ func TestModelLibraryOverridesArePersistentPrivateAndRoutable(t *testing.T) {
 		t.Fatal(err)
 	}
 	m, ok := s.requestRouter(req).Catalog.FindModel(req.ManualModelID)
-	if !ok || m.DisplayName != "My Luna" || m.ResolveAPIModelID() != "My-Public-Luna" || m.ContextWindow != 1048576 || modelTier(m) != "thinking" {
+	if !ok || m.DisplayName != "My Luna" || m.ResolveAPIModelID() != "openai/my-public-luna" || m.ContextWindow != 1048576 || modelTier(m) != "thinking" {
 		t.Fatalf("manual route %+v", m)
 	}
 	original, _ := s.router().Catalog.FindModel("gpt-6-luna")
