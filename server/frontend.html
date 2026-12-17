@@ -20,20 +20,22 @@
 #startup {
   position: fixed; inset: 0; z-index: 2147483647;
   display: flex; align-items: center; justify-content: center; gap: .36em;
-  background: #fafafa; color: #171717;
-  font: 650 clamp(26px, 7.6vw, 36px)/1 system-ui, sans-serif;
-  letter-spacing: -.045em; transition: opacity 180ms ease-out;
+  --startup-bg: #fafafa; background: var(--startup-bg); color: #171717;
+  font: 400 clamp(26px, 7.6vw, 36px)/1 system-ui, sans-serif;
+  letter-spacing: -.045em; transition: opacity 120ms ease-out 60ms;
 }
-#startup svg { width: 1.22em; height: 1.22em; }
-html[data-theme="dark"] #startup { background: #171717; color: #fafafa; }
+#startup svg { overflow: hidden; width: 1.22em; height: 1.22em; }
+html[data-startup-theme="dark"] #startup { --startup-bg: #171717; color: #fafafa; }
+#startup > * { transition: opacity 90ms ease-out; }
+#startup.leaving > * { opacity: 0; }
 #startup.leaving { opacity: 0; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { #startup { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #startup, #startup > * { transition: none; } }
 </style>
 <script>
 (function(){
   let theme;
   try { theme=JSON.parse(localStorage.getItem('neochat-preferences-v1')).theme } catch(e) {}
-  document.documentElement.dataset.theme=theme==='dark'||theme==='light'?theme:
+  document.documentElement.dataset.startupTheme=document.documentElement.dataset.theme=theme==='dark'||theme==='light'?theme:
     (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 })();
 </script>
@@ -41,16 +43,15 @@ html[data-theme="dark"] #startup { background: #171717; color: #fafafa; }
 </head>
 <body>
 <div id="startup" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <mask id="startup-cut">
-    <rect width="256" height="256" rx="48" fill="#fff"/>
+  <rect width="256" height="256" rx="48" fill="currentColor"/>
+  <g fill="var(--startup-bg)">
     <circle cx="128" cy="128" r="60"/>
     <circle cx="128" cy="-10" r="59"/>
     <circle cx="128" cy="266" r="59"/>
     <circle cx="-10" cy="128" r="59"/>
     <circle cx="266" cy="128" r="59"/>
-    <path d="M-20-20 276 276M276-20-20 276" stroke="#000" stroke-width="24"/>
-  </mask>
-  <rect fill="currentColor" width="256" height="256" rx="48" mask="url(#startup-cut)"/>
+    <path d="M-20-20 276 276M276-20-20 276" stroke="var(--startup-bg)" stroke-width="24"/>
+  </g>
 </svg>
 <span>NeoChat</span></div>
 <script>
@@ -58,7 +59,7 @@ function dismissStartup(){
   const view=document.getElementById('startup');
   if(!view||view.classList.contains('leaving'))return;
   view.classList.add('leaving');
-  view.addEventListener('transitionend',()=>view.remove(),{once:true});
+  view.addEventListener('transitionend',event=>{if(event.target===view)view.remove()});
   setTimeout(()=>view.remove(),240);
 }
 function startupReady(){
