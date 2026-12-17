@@ -150,10 +150,11 @@ func (s *InMemoryStore) AddResponseVersion(_ context.Context, userID, conversati
 		if len(message.Versions) == 0 {
 			message.Versions = []ResponseVersion{{Content: message.Content, ModelID: message.ModelID, CreatedAt: message.CreatedAt}}
 		}
-		if len(message.Versions)-1 >= MaxRegenerationAttempts {
-			return Message{}, ErrRegenerationLimit
+		versions, err := nextVersions(message.Versions, version)
+		if err != nil {
+			return Message{}, err
 		}
-		message.Versions = append(message.Versions, version)
+		message.Versions = versions
 		message.Content = version.Content
 		message.ModelID = version.ModelID
 		message.CreatedAt = version.CreatedAt
@@ -457,4 +458,19 @@ func (s *InMemoryStore) SetSummary(_ context.Context, userID, conversationID str
 	key := conversationKey{userID: userID, conversationID: conversationID}
 	s.summaries[key] = summary
 	return nil
+}
+
+// A continuation updates the locked last version and consumes its checkpoint once.
+func nextVersions(v []ResponseVersion, next ResponseVersion) ([]ResponseVersion, error) {
+	if next.ReplaceCheckpoint != "" {
+		if v[len(v)-1].Checkpoint != next.ReplaceCheckpoint {
+			return nil, ErrMessageNotFound
+		}
+		next.ReplaceCheckpoint = ""
+		return append(append([]ResponseVersion(nil), v[:len(v)-1]...), next), nil
+	}
+	if len(v)-1 >= MaxRegenerationAttempts {
+		return nil, ErrRegenerationLimit
+	}
+	return append(v, next), nil
 }

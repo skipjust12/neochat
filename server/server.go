@@ -280,6 +280,7 @@ var reasoningEfforts = map[string]bool{"low": true, "medium": true, "high": true
 type chatRequest struct {
 	customModel             *router.Model
 	idempotencyOwner        string
+	prior                   conversation.ResponseVersion
 	regenerateMessageID     int64
 	regenerationHistoryDrop int
 	// UserID and PlanID are never read from the client, even though a
@@ -421,6 +422,7 @@ func isValidPersona(name string) bool {
 }
 
 type chatResponse struct {
+	Continue string `json:"continue,omitempty"`
 	// ConversationID is always the conversation this turn belongs to --
 	// either the one the request supplied, or a freshly generated one if
 	// it didn't.
@@ -1144,6 +1146,7 @@ func (s *Server) handleChatStream(w http.ResponseWriter, r *http.Request, identi
 }
 
 type regenerateRequest struct {
+	Continue       string `json:"continue,omitempty"`
 	ConversationID string `json:"conversation_id"`
 	MessageID      int64  `json:"message_id,omitempty"`
 	RequestedMode  string `json:"requested_mode"`
@@ -1201,7 +1204,16 @@ func (s *Server) handleRegenerateStream(w http.ResponseWriter, r *http.Request, 
 	if versionCount == 0 {
 		versionCount = 1
 	}
-	if versionCount-1 >= conversation.MaxRegenerationAttempts {
+	var prior conversation.ResponseVersion
+	if input.Continue != "" {
+		if len(target.Versions) > 0 {
+			prior = target.Versions[len(target.Versions)-1]
+		}
+		if prior.Checkpoint != input.Continue || prior.ModelID != input.ManualModelID || input.MessageID != target.ID {
+			http.Error(w, "This checkpoint is no longer active.", http.StatusConflict)
+			return
+		}
+	} else if versionCount-1 >= conversation.MaxRegenerationAttempts {
 		http.Error(w, "regeneration limit reached", http.StatusTooManyRequests)
 		return
 	}
@@ -1212,20 +1224,20 @@ func (s *Server) handleRegenerateStream(w http.ResponseWriter, r *http.Request, 
 		Quote:         history[len(history)-2].Quote,
 		RequestedMode: input.RequestedMode, ManualModelID: input.ManualModelID,
 		IdempotencyKey: input.IdempotencyKey, Persona: input.Persona,
-		ProjectID:           input.ProjectID,
-		ReasoningEffort:     input.ReasoningEffort,
-		ExtendedThinking:    input.ExtendedThinking,
-		Instructions:        input.Instructions,
-		WebSearch:           input.WebSearch,
-		SearchProvider:      input.SearchProvider,
-		Flex:                input.Flex,
-		SearchMode:          input.SearchMode || history[len(history)-2].SearchMode,
-		ExecuteOn:           input.ExecuteOn,
-		Approval:            input.Approval,
-		Video:               input.Video,
-		providerKey:         strings.TrimSpace(r.Header.Get(providerKeyHeader)),
-		imageKey:            strings.TrimSpace(r.Header.Get(imageKeyHeader)),
-		regenerateMessageID: target.ID, regenerationHistoryDrop: 2,
+		ProjectID:        input.ProjectID,
+		ReasoningEffort:  input.ReasoningEffort,
+		ExtendedThinking: input.ExtendedThinking,
+		Instructions:     input.Instructions,
+		WebSearch:        input.WebSearch,
+		SearchProvider:   input.SearchProvider,
+		Flex:             input.Flex,
+		SearchMode:       input.SearchMode || history[len(history)-2].SearchMode,
+		ExecuteOn:        input.ExecuteOn,
+		Approval:         input.Approval,
+		Video:            input.Video,
+		providerKey:      strings.TrimSpace(r.Header.Get(providerKeyHeader)),
+		imageKey:         strings.TrimSpace(r.Header.Get(imageKeyHeader)),
+		prior:            prior, regenerateMessageID: target.ID, regenerationHistoryDrop: 2,
 	}
 	if req.imageKey == "" {
 		req.imageKey = req.providerKey
@@ -1360,6 +1372,12 @@ func (s *Server) prepareHistory(ctx context.Context, req chatRequest, plan limit
 		if req.regenerationHistoryDrop > 0 {
 			if len(history) < req.regenerationHistoryDrop || history[len(history)-1].ID != req.regenerateMessageID {
 				return preparedRequest{}, fmt.Errorf("%w: regeneration target changed", errInvalidRequest)
+			}
+			if req.prior.Checkpoint != "" {
+				v := history[len(history)-1].Versions
+				if len(v) == 0 || v[len(v)-1].Checkpoint != req.prior.Checkpoint {
+					return preparedRequest{}, userErrorf("This reply already continued.")
+				}
 			}
 			history = history[:len(history)-req.regenerationHistoryDrop]
 		}
@@ -1707,7 +1725,7 @@ func (s *Server) routeAndCall(ctx context.Context, req chatRequest, prepared pre
 			// have generated (and charged for) tokens. recordAbortedSpend
 			// needs to know which model to price that against -- returning
 			// zero values here is what made that cost invisible.
-			return result, model, webAnswer{Activity: answer.Activity}, fmt.Errorf("generate: %w", err)
+			return result, model, answer, fmt.Errorf("generate: %w", err)
 		}
 		log.Printf("server: circuit open for model_id=%s (api_model_id=%s), rerouting: %v", result.SelectedModelID, model.ResolveAPIModelID(), err)
 		excludedModelIDs[result.SelectedModelID] = true
@@ -1780,6 +1798,7 @@ func (s *Server) finalize(ctx context.Context, req chatRequest, prepared prepare
 // Incognito turns are never stored. ctx must already be detached from the
 // request (finalize and persistStopped both pass a WithoutCancel context).
 func (s *Server) persistTurn(ctx context.Context, req chatRequest, prepared preparedRequest, model router.Model, version conversation.ResponseVersion) (conversation.Message, error) {
+	version.ReplaceCheckpoint = req.prior.Checkpoint
 	text, now := version.Content, version.CreatedAt
 	var regenerated conversation.Message
 	if req.Incognito {
@@ -1794,6 +1813,9 @@ func (s *Server) persistTurn(ctx context.Context, req chatRequest, prepared prep
 		}
 	} else {
 		if err := s.Conversations.Append(ctx, req.UserID, prepared.conversationID, conversation.Message{Role: conversation.RoleUser, Content: req.Message, Attachments: prepared.attachments, Quote: req.Quote, SearchMode: req.SearchMode, CreatedAt: now}); err != nil {
+			if version.Checkpoint != "" {
+				return regenerated, err
+			}
 			log.Printf("server: failed to persist user message for conversation_id=%s: %v", prepared.conversationID, err)
 		}
 		if len(prepared.attachments) > 0 && s.Attachments != nil {
@@ -1806,6 +1828,9 @@ func (s *Server) persistTurn(ctx context.Context, req chatRequest, prepared prep
 			}
 		}
 		if err := s.Conversations.Append(ctx, req.UserID, prepared.conversationID, conversation.Message{Role: conversation.RoleAssistant, Content: text, ModelID: model.ID, CreatedAt: now, Versions: []conversation.ResponseVersion{version}}); err != nil {
+			if version.Checkpoint != "" {
+				return regenerated, err
+			}
 			log.Printf("server: failed to persist assistant message for conversation_id=%s: %v", prepared.conversationID, err)
 		}
 		prepared.title.turnStored()
@@ -1840,7 +1865,7 @@ func (s *Server) persistStopped(ctx context.Context, req chatRequest, prepared p
 	}
 	persistCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	msg, err := s.persistTurn(persistCtx, req, prepared, model, conversation.ResponseVersion{Content: partial, FinishReason: "stopped", ModelID: model.ID, CreatedAt: time.Now(), Activity: activity, ThoughtMS: thought.Milliseconds(), Reasoning: reasoning, Files: inlineImageFiles(partial)})
+	msg, err := s.persistTurn(persistCtx, req, prepared, model, conversation.ResponseVersion{Content: partial, FinishReason: "stopped", ModelID: model.ID, CreatedAt: time.Now(), Activity: activity, ThoughtMS: thought.Milliseconds(), Reasoning: reasoning, Files: append(req.prior.Files, inlineImageFiles(partial)...)})
 	if err != nil {
 		log.Printf("server: persist stopped response for conversation_id=%s: %v", prepared.conversationID, err)
 		return conversation.Message{}, false
@@ -2103,7 +2128,15 @@ func (s *Server) handleStreamOnce(ctx context.Context, req chatRequest, plan lim
 	// stretch of writing began.
 	var mu sync.Mutex
 	started, thoughtUntil, waiting := time.Now(), time.Time{}, true
-	var liveActivity []conversation.ToolActivity
+	prior := req.prior
+	liveActivity := prior.Activity
+	if prior.Checkpoint != "" {
+		prepared.messages = resumeMessages(prepared.messages, prior)
+		req.SearchMode = false
+		if req.WebSearch == "on" {
+			req.WebSearch = "auto"
+		}
+	}
 	// The model's thinking goes out as it comes (the client shows it only
 	// when asked) and is kept with the answer, up to maxReasoningRunes.
 	var reasoning strings.Builder
@@ -2127,10 +2160,11 @@ func (s *Server) handleStreamOnce(ctx context.Context, req chatRequest, plan lim
 		streamed.Reset()
 		streamed.WriteString(text)
 		mu.Unlock()
-		send("delta", map[string]any{"text": text, "reset": true})
+		send("delta", map[string]any{"text": prior.Content + text, "reset": true})
 	})
 	onActivity := func(activity []conversation.ToolActivity) {
 		mu.Lock()
+		activity = append(append([]conversation.ToolActivity(nil), prior.Activity...), activity...)
 		waiting, liveActivity = true, activity
 		mu.Unlock()
 		send("activity", map[string]any{"activity": activity})
@@ -2158,16 +2192,23 @@ func (s *Server) handleStreamOnce(ctx context.Context, req chatRequest, plan lim
 	mu.Unlock()
 	if err != nil {
 		s.recordAbortedSpend(ctx, req, prepared, result, model, partial, err)
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) && !req.Incognito && model.ID != "" && model.Kind == "" {
+			return s.checkpoint(ctx, req, prepared, model, partial, activity, thought, thinking, answer.Files, send)
+		}
 		// The client went away mid-generation -- almost always the Stop
 		// button aborting the request. Keep the partial reply the user saw,
 		// with the web steps that led up to it.
 		if errors.Is(ctx.Err(), context.Canceled) {
-			s.persistStopped(ctx, req, prepared, model, partial, finishedSteps(activity), thought, thinking)
+			s.persistStopped(ctx, req, prepared, model, prior.Content+partial, finishedSteps(activity), thought+time.Duration(prior.ThoughtMS)*time.Millisecond, clipReasoning(prior.Reasoning+thinking))
 		}
 		return chatResponse{}, err
 	}
 
-	answer.Reasoning = thinking
+	answer.Text = prior.Content + answer.Text
+	answer.Activity = append(prior.Activity, answer.Activity...)
+	answer.Files = append(prior.Files, answer.Files...)
+	thought += time.Duration(prior.ThoughtMS) * time.Millisecond
+	answer.Reasoning = clipReasoning(prior.Reasoning + thinking)
 	resp, err := s.finalize(ctx, req, prepared, result, model, answer, thought)
 	if err != nil {
 		return chatResponse{}, err

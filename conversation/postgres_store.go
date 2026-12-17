@@ -73,10 +73,11 @@ func (s *PostgresStore) AddResponseVersion(ctx context.Context, userID, conversa
 	if len(message.Versions) == 0 {
 		message.Versions = []ResponseVersion{{Content: message.Content, ModelID: message.ModelID, CreatedAt: message.CreatedAt}}
 	}
-	if len(message.Versions)-1 >= MaxRegenerationAttempts {
-		return Message{}, ErrRegenerationLimit
+	versions, err := nextVersions(message.Versions, version)
+	if err != nil {
+		return Message{}, err
 	}
-	message.Versions = append(message.Versions, version)
+	message.Versions = versions
 	message.Content = version.Content
 	message.ModelID = version.ModelID
 	message.CreatedAt = version.CreatedAt

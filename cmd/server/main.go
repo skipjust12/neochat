@@ -318,7 +318,7 @@ func main() {
 	}
 
 	if cloud {
-		srv.RequestTimeout = 260 * time.Second
+		srv.RequestTimeout = 285 * time.Second
 		srv.Control = &server.CloudControl{Redis: redisClient}
 	}
 	if cloud || srv.Terminal != nil {

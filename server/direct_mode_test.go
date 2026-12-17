@@ -395,3 +395,28 @@ func TestPolzaModelWithoutEffortControlReceivesAnswerPreference(t *testing.T) {
 		t.Fatal("effort should be conveyed as an answer preference when the model exposes no control")
 	}
 }
+
+func TestTimedContinuation(t *testing.T) {
+	upstream := &polzaStandIn{reply: "partial rest", holdOpen: make(chan struct{})}
+	defer close(upstream.holdOpen)
+	s := newDirectServer(t, upstream)
+	s.RequestTimeout = 250 * time.Millisecond
+	req := chatRequest{UserID: "u1", PlanID: "pro", Message: "hello", RequestedMode: "manual", ManualModelID: "gpt-6-luna", providerKey: "pza_user"}
+	events, err := collectStream(s, context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cp := events["done"][0].(chatResponse)
+	if cp.Continue == "" || cp.ResponseText != "partial " {
+		t.Fatal(cp)
+	}
+	next := &polzaStandIn{reply: "rest"}
+	s.Generators = newDirectServer(t, next).Generators
+	s.RequestTimeout = time.Second * 3
+	body := map[string]any{"conversation_id": cp.ConversationID, "message_id": cp.MessageID, "continue": cp.Continue, "requested_mode": "manual", "manual_model_id": req.ManualModelID}
+	done := doneEvent(t, sendStream(t, s.Mux(), "/chat/regenerate/stream", strings.TrimPrefix(authHeader(t, s, "u1", "pro"), "Bearer "), map[string]string{providerKeyHeader: "pza_user"}, body))
+	h, _ := s.Conversations.History(context.Background(), "u1", cp.ConversationID, 0)
+	if len(h) != 2 || len(h[1].Versions) != 1 || h[1].Content != "partial rest" || done.ResponseText != h[1].Content {
+		t.Fatalf("%+v %+v", done, h)
+	}
+}

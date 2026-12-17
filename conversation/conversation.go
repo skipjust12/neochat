@@ -70,10 +70,13 @@ type Attachment struct {
 const MaxRegenerationAttempts = 10
 
 type ResponseVersion struct {
-	FinishReason string    `json:"finish_reason,omitempty"`
-	Content      string    `json:"content"`
-	ModelID      string    `json:"model_id,omitempty"`
-	CreatedAt    time.Time `json:"created_at"`
+	Checkpoint        string    `json:"checkpoint,omitempty"`
+	Segments          int       `json:"segments,omitempty"`
+	ReplaceCheckpoint string    `json:"-"`
+	FinishReason      string    `json:"finish_reason,omitempty"`
+	Content           string    `json:"content"`
+	ModelID           string    `json:"model_id,omitempty"`
+	CreatedAt         time.Time `json:"created_at"`
 
 	// Activity is what the model did on the web while writing this
 	// version (searches with their results, pages it opened); Sources are

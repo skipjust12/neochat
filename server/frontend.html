@@ -5452,6 +5452,7 @@
       let lastSeq=0;
       let ending='';
       let failures=0;
+      let continuation=null;
       let shownAction='';
       let actionShownAt=0;
       async function present(event,data){
@@ -5476,6 +5477,15 @@
         try{options.onEvent(event,data)}catch(error){throw Object.assign(error,{fromReply:true})}
       }
       while(true){
+        if(signal.aborted)throw new DOMException('Aborted','AbortError');
+        if(continuation){
+          const key=createIdempotencyKey();
+          options.url='/chat/regenerate/stream';
+          options.request={...options.request,conversation_id:continuation.conversation_id,message_id:continuation.message_id,continue:continuation.continue,idempotency_key:key};
+          for(const field of ['message','quote','attachments','answers','incognito_history'])delete options.request[field];
+          if(activeStream){activeStream.key=key;activeStream.id=''}
+          continuation=null;ending='';streamID='';lastSeq=0;failures=0;shownAction='';
+        }
         const local=new AbortController();
         const forwardAbort=function(){local.abort()};
         signal.addEventListener('abort',forwardAbort);
@@ -5522,6 +5532,10 @@
             }
             if(id){lastSeq=id;recovered()}
             if(event==='stopped'){ending='stopped';return}
+            if(event==='done'&&data.continue&&options.request){
+              continuation=data;
+              return;
+            }
             if(event==='done')ending=event;
             await present(event,data);
           },function(){
@@ -5530,11 +5544,13 @@
           });
           // Read to the end: the server closes the stream once the reply is
           // stored and the request slot is free.
+          if(continuation)continue;
           if(ending==='stopped')throw streamFailure('Stopped.',{stopped:true});
           if(ending)return ending;
           throw streamFailure('The response stream ended unexpectedly.',{retry:true});
         }catch(error){
           if(signal.aborted||error.fromReply||error.gone||error.stopped)throw error;
+          if(continuation)continue;
           if(ending==='stopped')throw streamFailure('Stopped.',{stopped:true});
           // The reply was complete; only the end of the connection was lost.
           if(ending)return ending;

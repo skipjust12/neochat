@@ -147,3 +147,20 @@ test('sandbox allocation uses the existing script dots and its own live label',a
   await h.run()
   assert.deepEqual(h.delivered.map(e=>e.at),[0,1200,2400])
 })
+test('deadline resumes the same bubble without submitting user text twice',async()=>{
+  const h=harness(),calls=[];
+  h.context.activeStream={id:'old',key:'first'};
+  h.context.createIdempotencyKey=()=> 'next';
+  h.context.apiFetch=async(url,opts)=>{
+    calls.push([url,JSON.parse(opts.body)]);
+    assert.ok(calls.length<=2);
+    const data=calls.length===1?{conversation_id:'c1',message_id:2,continue:'saved'}:{response_text:'joined'};
+    return new Response('event: done\ndata: '+JSON.stringify(data)+'\n\n');
+  };
+  await h.run();
+  assert.equal(calls[1][0],'/chat/regenerate/stream');
+  assert.equal(calls[1][1].continue,'saved');
+  assert.equal(calls[1][1].idempotency_key,'next');
+  assert.equal(calls[1][1].message,undefined);
+  assert.deepEqual(h.delivered.map(e=>e.event),['done']);
+});
