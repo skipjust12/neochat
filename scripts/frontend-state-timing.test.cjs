@@ -21,7 +21,7 @@ function harness(events=[]){
     renderThought:(message,state)=>frames.push(JSON.parse(JSON.stringify(state)))
   });
   vm.runInContext(section('    function parseServerSentEvent(', '    /* ---------- resumable streams'),context);
-  vm.runInContext(section('    async function runChatStream(', '    // The note that lets'),context);
+  vm.runInContext(section('    async function runChatStream(', '    function lostConnectionText('),context);
   vm.runInContext(section('    function thoughtTracker(', '    /* ---------- questionnaires'),context);
   return {context,controller,delivered,frames,
     advance(ms){now+=ms;for(const [id,timer] of timers)if(timer.at<=now){timers.delete(id);timer.fn()}},
