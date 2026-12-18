@@ -3847,8 +3847,26 @@ h4 {
   letter-spacing: -.025em;
 }
 
+/* Let font-weight control Inter's weight axis inside Markdown. */
 .chat-text {
   font-family: Inter,system-ui,sans-serif;
+  font-variation-settings: "opsz" 14;
+}
+
+.chat-text :is(h1,h2,h3,h4,h5,h6) {
+  font-variation-settings: "opsz" 18;
+}
+
+.chat-text strong {
+  font-weight: 700;
+}
+
+.chat-text em {
+  font-style: italic;
+}
+
+.chat-text del {
+  text-decoration: line-through;
 }
 
 /* Apply the alternate face to rendered prose, leaving widgets, tables and

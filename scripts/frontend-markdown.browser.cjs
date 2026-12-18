@@ -16,6 +16,15 @@ function section(from,to){const i=html.indexOf(from);assert.ok(i>=0,from);const 
  section('    const codeCopyIcon=','    function parseInlineImage(')+
  section('    function parseInlineImage(','    // While a model thinks,')});
  async function render(source){await page.evaluate(source=>renderMarkdown(document.getElementById('output'),source),source)}
+ await render('**Жирный** *курсив* ***оба*** ~~зачёркнутый~~\n\n## **Заголовок**');
+ for(const node of await page.locator('#output strong').all()){
+   const style=await node.evaluate(n=>[getComputedStyle(n).fontWeight,getComputedStyle(n).fontVariationSettings]);
+   assert.equal(style[0],'700');
+   assert.doesNotMatch(style[1],/wght/);
+ }
+ assert.equal(await page.locator('#output em strong').textContent(),'оба');
+ assert.equal(await page.locator('#output em').first().evaluate(n=>getComputedStyle(n).fontStyle),'italic');
+ assert.equal(await page.locator('#output del').evaluate(n=>getComputedStyle(n).textDecorationLine),'line-through');
  const url='https://github.com/p1neappleXpress/OpenFlux';
  await render(`**[OpenFlux](${url})** and [**OpenFlux**](${url} "Repository")`);
  assert.equal(await page.locator('#output strong > a').textContent(),'OpenFlux');
