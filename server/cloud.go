@@ -18,7 +18,7 @@ import (
 
 var openWorkspaceTool = provider.FunctionTool{
 	Name:        "open_workspace",
-	Description: "Request a terminal to execute commands, compute, test code, process data or create files and diagrams. Only when needed. Wait for instructions before using those tools.",
+	Description: "Open the workspace to run commands, test code or process data. Use Python for complex calculations, large numbers, statistics, financial calculations or whenever accuracy matters. Simple arithmetic usually needs no tool. Open it whenever you need to create or convert a file, draw images, charts or diagrams programmatically, synthesize or edit audio, or generate animations or video with code. Wait for the workspace instructions before proceeding.",
 	Parameters:  map[string]any{"type": "object", "properties": map[string]any{}},
 }
 
